@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccess, type Access } from './access';
 import { KitchenPage } from './KitchenPage';
+import { MenuPage } from './MenuPage';
 import { EnrollForm, SignInForm, VerifyForm } from './SignIn';
 import { Card, ErrorText } from './ui';
 
@@ -74,17 +75,24 @@ function Gate({ db }: { db: SupabaseClient }) {
     case 'verify':
       return <VerifyForm db={db} factorId={access.factorId} onDone={refresh} onSignOut={signOut} />;
     case 'ready':
-      return (
-        <div className="shell">
-          <header className="topbar">
-            <strong>Kitchen Admin</strong>
-            <span className="muted email">{access.email}</span>
-            <button className="quiet" onClick={() => void signOut()}>Sign out</button>
-          </header>
-          <main>
-            <KitchenPage db={db} />
-          </main>
-        </div>
-      );
+      return <Home db={db} email={access.email} onSignOut={signOut} />;
   }
+}
+
+function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onSignOut: () => Promise<void> }) {
+  const [tab, setTab] = useState<'menu' | 'kitchen'>('menu');
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <strong>Kitchen Admin</strong>
+        <nav className="tabs">
+          <button className={tab === 'menu' ? 'tab on' : 'tab'} onClick={() => setTab('menu')}>Menu</button>
+          <button className={tab === 'kitchen' ? 'tab on' : 'tab'} onClick={() => setTab('kitchen')}>Kitchen</button>
+        </nav>
+        <span className="muted email">{email}</span>
+        <button className="quiet" onClick={() => void onSignOut()}>Sign out</button>
+      </header>
+      <main>{tab === 'menu' ? <MenuPage db={db} /> : <KitchenPage db={db} />}</main>
+    </div>
+  );
 }

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'account_page.dart';
 import 'config.dart';
 import 'home_page.dart';
+import 'menu_page.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -40,13 +41,18 @@ class _ShellState extends State<_Shell> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: IndexedStack(index: _tab, children: const [HomePage(), AccountPage()]),
+      child: IndexedStack(index: _tab, children: const [HomePage(), MenuPage(), AccountPage()]),
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
       onDestinationSelected: (tab) => setState(() => _tab = tab),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+        NavigationDestination(
+          icon: Icon(Icons.restaurant_menu_outlined),
+          selectedIcon: Icon(Icons.restaurant_menu),
+          label: 'Menu',
+        ),
         NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
       ],
     ),

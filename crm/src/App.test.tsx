@@ -50,12 +50,20 @@ function fakeDb(options: Options) {
       },
     },
     from: (table: string) => ({
-      select: () =>
-        table === 'admin_users'
-          ? { eq: () => ({ maybeSingle: async () => ({ data: state.admin ? { user_id: 'u1' } : null, error: null }) }) }
-          : { single: async () => ({ data: settings, error: null }) },
+      select: () => {
+        if (table === 'admin_users')
+          return { eq: () => ({ maybeSingle: async () => ({ data: state.admin ? { user_id: 'u1' } : null, error: null }) }) };
+        if (table === 'categories' || table === 'dishes')
+          return Promise.resolve({ data: [], error: null });
+        return { single: async () => ({ data: settings, error: null }) };
+      },
       update,
     }),
+    channel: () => {
+      const ch = { on: () => ch, subscribe: () => ch };
+      return ch;
+    },
+    removeChannel: () => {},
   };
   return { db: db as unknown as SupabaseClient, update };
 }
@@ -84,6 +92,7 @@ test('goes from password to code to the kitchen page', async () => {
 
   await user.type(screen.getByLabelText('6-digit code'), '123456');
   await user.click(screen.getByRole('button', { name: 'Continue' }));
+  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
   expect(await screen.findByRole('heading', { name: 'The kitchen is closed' })).toBeTruthy();
 });
 
@@ -94,6 +103,7 @@ test('a new admin has to set up the authenticator app', async () => {
   expect(await screen.findByText('KEY123')).toBeTruthy();
   await user.type(screen.getByLabelText('6-digit code'), '123456');
   await user.click(screen.getByRole('button', { name: 'Continue' }));
+  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
   expect(await screen.findByRole('heading', { name: 'The kitchen is closed' })).toBeTruthy();
 });
 
@@ -110,6 +120,7 @@ test('opens the kitchen and saves details', async () => {
   const { db, update } = fakeDb({ signedIn: true, admin: true, aal: 'aal2' });
   render(<App db={db} />);
 
+  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
   await user.click(await screen.findByRole('button', { name: 'Open kitchen' }));
   expect(await screen.findByRole('heading', { name: 'The kitchen is open' })).toBeTruthy();
   expect(update).toHaveBeenLastCalledWith({ is_open: true });
@@ -123,6 +134,7 @@ test('opens the kitchen and saves details', async () => {
 test('says so when a change was not saved', async () => {
   const user = userEvent.setup();
   render(<App db={fakeDb({ signedIn: true, admin: true, aal: 'aal2', saveFails: true }).db} />);
+  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
   await user.click(await screen.findByRole('button', { name: 'Open kitchen' }));
   expect((await screen.findByRole('alert')).textContent).toBe('Not saved. Try again.');
   expect(screen.getByRole('heading', { name: 'The kitchen is closed' })).toBeTruthy();
