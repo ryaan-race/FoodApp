@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light dark;
+  --page: #fbf6ef;
+  --surface: #ffffff;
+  --text: #2b1d14;
+  --muted: #6d5a4c;
+  --line: #e4d8ca;
+  --brand: #a83a14;
+  --on-brand: #ffffff;
+  --open: #1f6b3a;
+  --error: #a3161a;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1b1410;
+    --surface: #271d17;
+    --text: #f5ebe1;
+    --muted: #c2ad9d;
+    --line: #453529;
+    --brand: #ff9d73;
+    --on-brand: #3a1204;
+    --open: #7fd39b;
+    --error: #ffa8a3;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); }
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.5rem; line-height: 1.25; }
+h2 { font-size: 1.125rem; }
+code { overflow-wrap: anywhere; }
+
+.center { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+.card, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.card { width: 100%; max-width: 400px; display: grid; gap: 16px; }
+.shell main { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.email { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.status.open h1 { color: var(--open); }
+.panel h2 { margin-bottom: 16px; }
+
+form { display: grid; gap: 16px; }
+label { display: grid; gap: 6px; font-weight: 600; }
+input, textarea { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--muted); border-radius: 10px; padding: 12px; width: 100%; }
+.code { font-size: 1.5rem; letter-spacing: 0.3em; }
+.qr { width: 200px; height: 200px; background: #fff; padding: 8px; border-radius: 8px; justify-self: center; }
+
+button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--brand); color: var(--on-brand); cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.quiet { background: none; color: var(--brand); }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.muted { color: var(--muted); font-size: 0.875rem; }
+.error { color: var(--error); }
