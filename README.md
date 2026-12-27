@@ -33,6 +33,10 @@ Create a Pages project from this repository with these settings:
 - Output directory: `dist`
 - Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
 
+The Node version (`crm/.node-version`), the security headers (`crm/public/_headers`) and the
+single-page routing (`crm/public/_redirects`) are already in the repository, so Cloudflare needs
+no extra settings. It rebuilds and redeploys on every push to `main`.
+
 On first sign-in the CRM asks you to connect an authenticator app.
 
 ### 3. GitHub (APK builds)
