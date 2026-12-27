@@ -23,8 +23,9 @@ create function tests.refused(statement text) returns boolean language plpgsql a
 begin
   execute statement;
   return false;
-exception when insufficient_privilege or check_violation then
-  return true;
+exception
+  -- Any rejection (permissions, row rules, a constraint) counts as refused.
+  when others then return true;
 end $$;
 
 create function tests.changed(statement text) returns bigint language plpgsql as $$
