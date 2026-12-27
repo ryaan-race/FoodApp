@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
+import 'cart.dart';
 import 'config.dart';
 import 'menu.dart';
+import 'order_pages.dart';
 
 /// What the customer is filtering the menu by.
 class MenuView {
@@ -55,27 +57,32 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     final results = searching ? menu.search(view.query).where(keep).toList() : const <Dish>[];
     final specials = menu.dishes.where((d) => d.isSpecial && keep(d)).toList();
 
-    return Column(
+    return Stack(
       children: [
-        _MenuBar(view: view, onChanged: (v) => setState(() => _view = v)),
-        if (state?.offline ?? false) const _Banner('Showing the saved menu. Reconnecting…'),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              if (searching)
-                ..._searchResults(context, results, view)
-              else ...[
-                if (specials.isNotEmpty) _Section('Today\'s specials', specials),
-                for (final category in menu.categories)
-                  if (menu.dishesIn(category.id).where(keep).toList() case final list when list.isNotEmpty)
-                    _Section(category.name, list),
-                if (menu.categories.every((c) => menu.dishesIn(c.id).where(keep).isEmpty))
-                  const _Centered('No vegetarian dishes right now.'),
-              ],
-            ],
-          ),
+        Column(
+          children: [
+            _MenuBar(view: view, onChanged: (v) => setState(() => _view = v)),
+            if (state?.offline ?? false) const _Banner('Showing the saved menu. Reconnecting…'),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                children: [
+                  if (searching)
+                    ..._searchResults(context, results, view)
+                  else ...[
+                    if (specials.isNotEmpty) _Section('Today\'s specials', specials),
+                    for (final category in menu.categories)
+                      if (menu.dishesIn(category.id).where(keep).toList() case final list when list.isNotEmpty)
+                        _Section(category.name, list),
+                    if (menu.categories.every((c) => menu.dishesIn(c.id).where(keep).isEmpty))
+                      const _Centered('No vegetarian dishes right now.'),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
+        const Align(alignment: Alignment.bottomCenter, child: CartBar()),
       ],
     );
   }
@@ -140,15 +147,16 @@ class _Section extends StatelessWidget {
   }
 }
 
-class DishCard extends StatelessWidget {
+class DishCard extends ConsumerWidget {
   const DishCard(this.dish, {super.key});
 
   final Dish dish;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final url = dishPhotoUrl(dish.photoPath);
+    final quantity = ref.watch(cartProvider.select((c) => c.quantityOf(dish.id)));
     return Opacity(
       opacity: dish.isSoldOut ? 0.6 : 1,
       child: Card(
@@ -185,6 +193,8 @@ class DishCard extends StatelessWidget {
                         Text('₹${dish.price}', style: theme.textTheme.titleMedium),
                         if (dish.isSpecial && !dish.isSoldOut) _Pill('Special', color: theme.colorScheme.primary),
                         if (dish.isSoldOut) _Pill('Sold out', color: theme.colorScheme.outline),
+                        const Spacer(),
+                        if (!dish.isSoldOut) _AddButton(dish: dish, quantity: quantity),
                       ],
                     ),
                   ],
@@ -194,6 +204,41 @@ class DishCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AddButton extends ConsumerWidget {
+  const _AddButton({required this.dish, required this.quantity});
+
+  final Dish dish;
+  final int quantity;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.read(cartProvider.notifier);
+    if (quantity == 0) {
+      return OutlinedButton(onPressed: () => cart.add(dish), child: const Text('Add'));
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        IconButton.filledTonal(
+          onPressed: () => cart.setQuantity(dish, quantity - 1),
+          icon: const Icon(Icons.remove),
+          visualDensity: VisualDensity.compact,
+        ),
+        SizedBox(
+          width: 24,
+          child: Text('$quantity', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        IconButton.filledTonal(
+          onPressed: quantity >= 50 ? null : () => cart.add(dish),
+          icon: const Icon(Icons.add),
+          visualDensity: VisualDensity.compact,
+        ),
+      ],
     );
   }
 }

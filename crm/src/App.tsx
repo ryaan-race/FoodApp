@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccess, type Access } from './access';
 import { KitchenPage } from './KitchenPage';
 import { MenuPage } from './MenuPage';
+import { OrdersPage } from './OrdersPage';
 import { EnrollForm, SignInForm, VerifyForm } from './SignIn';
 import { Card, ErrorText } from './ui';
 
@@ -80,19 +81,24 @@ function Gate({ db }: { db: SupabaseClient }) {
 }
 
 function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onSignOut: () => Promise<void> }) {
-  const [tab, setTab] = useState<'menu' | 'kitchen'>('menu');
+  const [tab, setTab] = useState<'orders' | 'menu' | 'kitchen'>('orders');
   return (
     <div className="shell">
       <header className="topbar">
         <strong>Kitchen Admin</strong>
         <nav className="tabs">
+          <button className={tab === 'orders' ? 'tab on' : 'tab'} onClick={() => setTab('orders')}>Orders</button>
           <button className={tab === 'menu' ? 'tab on' : 'tab'} onClick={() => setTab('menu')}>Menu</button>
           <button className={tab === 'kitchen' ? 'tab on' : 'tab'} onClick={() => setTab('kitchen')}>Kitchen</button>
         </nav>
         <span className="muted email">{email}</span>
         <button className="quiet" onClick={() => void onSignOut()}>Sign out</button>
       </header>
-      <main>{tab === 'menu' ? <MenuPage db={db} /> : <KitchenPage db={db} />}</main>
+      <main>
+        {tab === 'orders' && <OrdersPage db={db} />}
+        {tab === 'menu' && <MenuPage db={db} />}
+        {tab === 'kitchen' && <KitchenPage db={db} />}
+      </main>
     </div>
   );
 }

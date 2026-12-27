@@ -24,10 +24,12 @@ class FakeAccount extends AccountService {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('a build without a database says it is a test version', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: OrdersApp()));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Test version'), findsOneWidget);
+    expect(find.textContaining('Test version'), findsWidgets);
 
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();

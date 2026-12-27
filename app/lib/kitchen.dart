@@ -9,19 +9,49 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 
 class Kitchen {
-  const Kitchen({required this.name, required this.tagline, required this.isOpen, required this.closedMessage});
+  const Kitchen({
+    required this.name,
+    required this.tagline,
+    required this.isOpen,
+    required this.closedMessage,
+    this.minOrderPaise = 0,
+    this.deliveryFeePaise = 0,
+    this.freeDeliveryAbovePaise,
+    this.offersDelivery = true,
+    this.offersPickup = true,
+    this.upiId,
+  });
 
   factory Kitchen.fromRow(Map<String, dynamic> row) => Kitchen(
     name: row['name'] as String,
     tagline: row['tagline'] as String,
     isOpen: row['is_open'] as bool,
     closedMessage: row['closed_message'] as String,
+    minOrderPaise: (row['min_order_paise'] as num?)?.toInt() ?? 0,
+    deliveryFeePaise: (row['delivery_fee_paise'] as num?)?.toInt() ?? 0,
+    freeDeliveryAbovePaise: (row['free_delivery_above_paise'] as num?)?.toInt(),
+    offersDelivery: row['offers_delivery'] as bool? ?? true,
+    offersPickup: row['offers_pickup'] as bool? ?? true,
+    upiId: row['upi_id'] as String?,
   );
 
   final String name;
   final String tagline;
   final bool isOpen;
   final String closedMessage;
+  final int minOrderPaise;
+  final int deliveryFeePaise;
+  final int? freeDeliveryAbovePaise;
+  final bool offersDelivery;
+  final bool offersPickup;
+  final String? upiId;
+
+  /// The delivery fee for an order of [itemsPaise], after any free-delivery rule.
+  int deliveryFeeFor(int itemsPaise) {
+    final free = freeDeliveryAbovePaise;
+    if (free != null && itemsPaise >= free) return 0;
+    return deliveryFeePaise;
+  }
 }
 
 /// What the app knows about the kitchen right now.

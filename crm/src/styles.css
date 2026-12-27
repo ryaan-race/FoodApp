@@ -93,3 +93,33 @@ button.danger { color: var(--error); }
 .choices input { width: auto; }
 .preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; }
 .actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* Orders board */
+.board-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.lanes { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 900px) { .lanes { grid-template-columns: repeat(3, 1fr); } }
+.lane { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 12px; align-content: start; }
+.lane h2 { margin: 0; font-size: 1rem; }
+.order { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--page); display: grid; gap: 8px; }
+.order.is-new { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand) inset; }
+.order-head { display: flex; align-items: center; gap: 8px; }
+.order-head .spacer, .order-total .spacer, .order-items .spacer { flex: 1; }
+.code { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tag { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.tag.delivery { color: var(--brand); border-color: var(--brand); }
+.tag.pickup { color: var(--open); border-color: var(--open); }
+.order-who { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.order-who a { color: var(--brand); }
+.order-addr { margin: 0; font-size: 0.9rem; }
+.order-note { margin: 0; font-style: italic; color: var(--muted); }
+.order-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.9rem; }
+.order-items li { display: flex; align-items: baseline; gap: 6px; }
+.qty { font-weight: 700; font-variant-numeric: tabular-nums; }
+.order-total { display: flex; align-items: baseline; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.pay { font-size: 0.85rem; font-weight: 600; }
+.pay.paid { color: var(--open); }
+.pay.unpaid { color: var(--muted); }
+.order-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.order-actions button { min-height: 40px; padding: 0 14px; font-size: 0.85rem; }
+.order-actions button.primary { background: var(--brand); color: var(--on-brand); }
+.order-actions button.danger { background: none; color: var(--error); border: 1px solid var(--error); }

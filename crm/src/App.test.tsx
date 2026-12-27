@@ -55,10 +55,13 @@ function fakeDb(options: Options) {
           return { eq: () => ({ maybeSingle: async () => ({ data: state.admin ? { user_id: 'u1' } : null, error: null }) }) };
         if (table === 'categories' || table === 'dishes')
           return Promise.resolve({ data: [], error: null });
+        if (table === 'orders')
+          return { or: () => ({ order: () => Promise.resolve({ data: [], error: null }) }) };
         return { single: async () => ({ data: settings, error: null }) };
       },
       update,
     }),
+    rpc: async () => ({ error: null }),
     channel: () => {
       const ch = { on: () => ch, subscribe: () => ch };
       return ch;
