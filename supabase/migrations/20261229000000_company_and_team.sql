@@ -64,7 +64,7 @@ begin
   end if;
   select id into target from auth.users where lower(email) = lower(trim(p_email));
   if target is null then
-    raise exception 'No account with that email yet. Ask them to open the app and sign in with Google once, then add them.';
+    raise exception 'No account with that email yet. Create their login first in Supabase (Authentication, Add user), then add them here.';
   end if;
   insert into public.admin_users (user_id, role) values (target, p_role)
     on conflict (user_id) do update set role = excluded.role;

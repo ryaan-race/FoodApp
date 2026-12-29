@@ -147,7 +147,7 @@ function InviteForm({ db, onDone }: { db: SupabaseClient; onDone: () => Promise<
   return (
     <section className="panel" style={{ marginBottom: 18 }}>
       <h2>Add a team member</h2>
-      <p className="muted" style={{ marginBottom: 14 }}>They must open the app and sign in with Google once first. Then add them here by the same email.</p>
+      <p className="muted" style={{ marginBottom: 14 }}>Create their login first in Supabase (Authentication → Add user), then add them here by that email. They sign in to this console with that email, a password and an authenticator app.</p>
       <form onSubmit={submit} style={{ gridTemplateColumns: '1fr', gap: 12 }}>
         <div className="two" style={{ gridTemplateColumns: '2fr 1fr' }}>
           <label>Email<input type="email" required placeholder="name@gmail.com" value={email} onChange={(e) => { setEmail(e.target.value); setDone(false); setError(null); }} /></label>
