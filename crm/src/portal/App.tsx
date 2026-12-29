@@ -5,11 +5,13 @@ import { CartProvider, reconcile, useCart } from './cart';
 import {
   cancelOrder,
   deliveryFeeFor,
+  dishGlyph,
   isOver,
   orderLines,
   photoUrl,
   placeOrder,
   rupees,
+  tileGradient,
   trackSteps,
   type Dish,
   type Kitchen,
@@ -186,10 +188,29 @@ function DishCard({ db, dish }: { db: SupabaseClient; dish: Dish }) {
         {dish.description && <p className="dish-desc">{dish.description}</p>}
       </div>
       <div className="dish-thumb">
-        {url ? <img src={url} alt="" loading="lazy" /> : <div className="thumb-fallback">🍽️</div>}
+        {url ? (
+          <img src={url} alt="" loading="lazy" />
+        ) : (
+          <div className="thumb-fallback" style={{ background: tileGradient(dish.name) }}>
+            <span className="glyph">{dishGlyph(dish.name)}</span>
+          </div>
+        )}
         {dish.is_sold_out ? <span className="sold-tag">Sold out</span> : <Stepper id={dish.id} />}
       </div>
     </div>
+  );
+}
+
+function CategoryNav({ items, onJump }: { items: { id: string; label: string; count: number }[]; onJump: (id: string) => void }) {
+  if (items.length <= 1) return null;
+  return (
+    <nav className="catnav" aria-label="Menu categories">
+      {items.map((it) => (
+        <button key={it.id} className="chip" onClick={() => onJump(it.id)}>
+          {it.label} <span className="chip-count">{it.count}</span>
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -213,26 +234,47 @@ function MenuView(props: {
     (query.trim() === '' || d.name.toLowerCase().includes(query.trim().toLowerCase()));
   const dishesIn = (catId: string) => menu.dishes.filter((d) => d.category_id === catId && match(d));
   const specials = menu.dishes.filter((d) => d.is_special && match(d));
+  const showSpecials = specials.length > 0 && query.trim() === '';
   const anything = menu.dishes.some(match);
+  const totalShown = menu.dishes.filter(match).length;
+
+  const navItems = [
+    ...(showSpecials ? [{ id: 'sec-specials', label: '★ Specials', count: specials.length }] : []),
+    ...visibleCats
+      .map((c) => ({ id: `sec-${c.id}`, label: c.name, count: dishesIn(c.id).length }))
+      .filter((c) => c.count > 0),
+  ];
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const feeLabel =
+    kitchen && kitchen.offers_delivery
+      ? kitchen.free_delivery_above_paise != null
+        ? `Free delivery over ₹${rupees(kitchen.free_delivery_above_paise)}`
+        : kitchen.delivery_fee_paise === 0
+          ? 'Free delivery'
+          : `Delivery ₹${rupees(kitchen.delivery_fee_paise)}`
+      : null;
 
   return (
     <div className="menu-view">
       {kitchen && (
         <div className="hero">
           <div className="hero-top">
-            <div>
+            <div className="hero-id">
               <h1>{kitchen.name}</h1>
               {kitchen.tagline && <p>{kitchen.tagline}</p>}
             </div>
             <span className={`hero-status ${kitchen.is_open ? 'open' : 'closed'}`}>
-              {kitchen.is_open ? 'Open now' : 'Closed'}
+              {kitchen.is_open ? '● Open now' : '● Closed'}
             </span>
           </div>
           {!kitchen.is_open && kitchen.closed_message && <p className="closed-note">{kitchen.closed_message}</p>}
           <div className="hero-meta">
-            {kitchen.hours_text && <span>🕑 {kitchen.hours_text}</span>}
-            {kitchen.offers_delivery && <span>🛵 Delivery</span>}
-            {kitchen.offers_pickup && <span>🏃 Pickup</span>}
+            {kitchen.offers_delivery && <span className="hero-chip">🛵 Delivery</span>}
+            {kitchen.offers_pickup && <span className="hero-chip">🏃 Pickup</span>}
+            {kitchen.hours_text && <span className="hero-chip">🕑 {kitchen.hours_text}</span>}
+            {kitchen.min_order_paise > 0 && <span className="hero-chip">🧾 Min ₹{rupees(kitchen.min_order_paise)}</span>}
+            {feeLabel && <span className="hero-chip">💸 {feeLabel}</span>}
           </div>
         </div>
       )}
@@ -240,19 +282,33 @@ function MenuView(props: {
       <div className="menu-tools">
         <input
           className="search"
-          placeholder="Search dishes…"
+          placeholder="Search for a dish…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <label className="veg-toggle">
-          <input type="checkbox" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} />
-          Veg only
-        </label>
+        <button
+          type="button"
+          className={`veg-toggle ${vegOnly ? 'on' : ''}`}
+          aria-pressed={vegOnly}
+          onClick={() => setVegOnly((v) => !v)}
+        >
+          <span className="veg-dot veg" /> Veg only
+        </button>
       </div>
 
-      {specials.length > 0 && query.trim() === '' && (
-        <section>
-          <h2 className="section-title">Today's specials</h2>
+      {query.trim() === '' && <CategoryNav items={navItems} onJump={jump} />}
+
+      {query.trim() !== '' && (
+        <p className="result-count">
+          {totalShown} dish{totalShown === 1 ? '' : 'es'} found
+        </p>
+      )}
+
+      {showSpecials && (
+        <section id="sec-specials">
+          <h2 className="section-title">
+            Today's specials <span className="sec-count">{specials.length}</span>
+          </h2>
           <div className="dish-list">
             {specials.map((d) => (
               <DishCard key={d.id} db={db} dish={d} />
@@ -265,8 +321,10 @@ function MenuView(props: {
         const dishes = dishesIn(cat.id);
         if (dishes.length === 0) return null;
         return (
-          <section key={cat.id}>
-            <h2 className="section-title">{cat.name}</h2>
+          <section key={cat.id} id={`sec-${cat.id}`}>
+            <h2 className="section-title">
+              {cat.name} <span className="sec-count">{dishes.length}</span>
+            </h2>
             <div className="dish-list">
               {dishes.map((d) => (
                 <DishCard key={d.id} db={db} dish={d} />

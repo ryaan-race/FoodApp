@@ -25,6 +25,67 @@ export function photoUrl(db: SupabaseClient, path: string | null): string | null
   return path ? db.storage.from('menu').getPublicUrl(path).data.publicUrl : null;
 }
 
+// ---- Appetising fallback art for dishes without a photo ----
+const GLYPH_RULES: [RegExp, string][] = [
+  [/biry|pulao|pilaf/i, '🍛'],
+  [/thali|combo|\bmeal\b|platter/i, '🍱'],
+  [/paneer|cheese/i, '🧀'],
+  [/tikka|tandoor|kebab|seekh|grill|roast/i, '🍢'],
+  [/paratha|roti|naan|kulcha|chapati|bread|puri|poori/i, '🫓'],
+  [/dosa|uttapam|utthapam/i, '🥞'],
+  [/idli/i, '🍥'],
+  [/samosa|pakora|pakoda|\bvada\b|bhaji|bhajji|fritter|cutlet/i, '🧆'],
+  [/chaat|pani ?puri|golgappa|bhel|sev/i, '🥘'],
+  [/noodle|hakka|chow ?mein|chowmein/i, '🍜'],
+  [/manchur|spring ?roll|momo|dumpling/i, '🥟'],
+  [/chicken|murgh/i, '🍗'],
+  [/mutton|lamb|goat|keema|kheema/i, '🍖'],
+  [/fish|prawn|shrimp|seafood/i, '🐟'],
+  [/egg|omelet|omelette|bhurji/i, '🥚'],
+  [/pizza/i, '🍕'],
+  [/burger/i, '🍔'],
+  [/sandwich|toast/i, '🥪'],
+  [/wrap|frankie|\broll\b/i, '🌯'],
+  [/fries|french/i, '🍟'],
+  [/salad|sprout/i, '🥗'],
+  [/soup|shorba/i, '🍵'],
+  [/lassi|shake|smoothie|milkshake/i, '🥤'],
+  [/juice|mojito|cooler/i, '🧃'],
+  [/coffee|cappucc|latte/i, '☕'],
+  [/tea|chai/i, '🫖'],
+  [/soda|cola|drink|beverage|water/i, '🥤'],
+  [/gulab|jamun|rasgulla|rasmalai|mithai|halwa|kheer|barfi|burfi|laddu|ladoo|jalebi|\bsweet\b|dessert/i, '🍮'],
+  [/cake|pastry|brownie|muffin/i, '🍰'],
+  [/ice ?cream|kulfi|falooda/i, '🍨'],
+  [/fruit|mango|apple|banana|watermelon/i, '🍉'],
+  [/dal|daal|lentil|sambar|rasam|curry|masala|gravy|korma|kadai|makhan|butter|rajma|chole|chana/i, '🍲'],
+  [/rice|jeera|fried ?rice/i, '🍚'],
+];
+
+/** Picks an emoji that suits a dish name, for tiles with no photo. */
+export function dishGlyph(name: string): string {
+  for (const [re, glyph] of GLYPH_RULES) if (re.test(name)) return glyph;
+  return '🍲';
+}
+
+const TILE_PALETTES: [string, string][] = [
+  ['#ffe2c2', '#ffb270'],
+  ['#ffd7cf', '#ff9f8c'],
+  ['#ffe9a6', '#ffcb57'],
+  ['#dcf0d2', '#9fd98a'],
+  ['#ffd9e6', '#ff9ec2'],
+  ['#e6e0ff', '#b7a9ff'],
+  ['#d6eefc', '#8fcff2'],
+];
+
+/** A stable warm gradient per dish, so photoless tiles look varied, not blank. */
+export function tileGradient(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  const pair = TILE_PALETTES[h % TILE_PALETTES.length]!;
+  return `linear-gradient(135deg, ${pair[0]}, ${pair[1]})`;
+}
+
 // ---- Kitchen settings ----
 export type Kitchen = {
   name: string;
