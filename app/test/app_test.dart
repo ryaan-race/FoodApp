@@ -10,12 +10,22 @@ import 'package:orders/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeAccount extends AccountService {
-  FakeAccount(this.onSignIn);
+  FakeAccount(this.onSignIn, {this.onEmailSignIn, this.onEmailSignUp});
 
   final Future<bool> Function() onSignIn;
+  final Future<void> Function(String email, String password)? onEmailSignIn;
+  final Future<bool> Function(String name, String email, String password)? onEmailSignUp;
 
   @override
   Future<bool> signIn() => onSignIn();
+
+  @override
+  Future<void> signInWithEmail({required String email, required String password}) =>
+      (onEmailSignIn ?? (_, _) async {})(email, password);
+
+  @override
+  Future<bool> signUpWithEmail({required String name, required String email, required String password}) =>
+      (onEmailSignUp ?? (_, _, _) async => true)(name, email, password);
 }
 
 OutlinedButton googleButton(WidgetTester tester) =>
@@ -73,6 +83,34 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Sign-in did not work'), findsOneWidget);
     expect(googleButton(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('a customer can sign in with email and password', (tester) async {
+    String? seenEmail, seenPassword;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          customerProvider.overrideWith((ref) => Stream.value(null)),
+          accountServiceProvider.overrideWithValue(
+            FakeAccount(
+              () async => true,
+              onEmailSignIn: (email, password) async {
+                seenEmail = email;
+                seenPassword = password;
+              },
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: AccountPage(canSignIn: true, emailEnabled: true))),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).at(0), 'asha@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pump();
+    await tester.pump();
+    expect(seenEmail, 'asha@example.com');
+    expect(seenPassword, 'secret123');
   });
 
   testWidgets('a signed-in customer sees their account', (tester) async {

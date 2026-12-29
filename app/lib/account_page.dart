@@ -1,21 +1,47 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import 'account.dart';
 import 'config.dart';
 import 'theme.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
-  const AccountPage({super.key, this.canSignIn = Config.isConnected && Config.hasGoogleSignIn});
+  const AccountPage({
+    super.key,
+    this.canSignIn = Config.isConnected && Config.hasGoogleSignIn,
+    this.emailEnabled = Config.isConnected,
+  });
 
+  /// Whether Google sign-in is available.
   final bool canSignIn;
+
+  /// Whether email + password sign-in is available.
+  final bool emailEnabled;
 
   @override
   ConsumerState<AccountPage> createState() => _AccountPageState();
 }
 
 class _AccountPageState extends ConsumerState<AccountPage> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _busy = false;
+  bool _signUp = false;
+  bool _showPassword = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _snack(String message) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> _run(Future<void> Function() action, String failure) async {
     setState(() => _busy = true);
@@ -23,7 +49,35 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       await action();
     } catch (error, stack) {
       debugPrint('$error\n$stack');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure)));
+      if (mounted) _snack(failure);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _submitEmail(AccountService service) async {
+    final name = _name.text.trim();
+    final email = _email.text.trim();
+    final password = _password.text;
+    if (!email.contains('@') || email.length < 3) return _snack('Enter a valid email address.');
+    if (password.length < 6) return _snack('Password must be at least 6 characters.');
+    if (_signUp && name.isEmpty) return _snack('Please enter your name.');
+
+    setState(() => _busy = true);
+    try {
+      if (_signUp) {
+        final signedIn = await service.signUpWithEmail(name: name, email: email, password: password);
+        if (!signedIn && mounted) {
+          setState(() => _signUp = false);
+          _snack('Account created. Check your email to confirm, then sign in.');
+        }
+      } else {
+        await service.signInWithEmail(email: email, password: password);
+      }
+    } on AuthException catch (error) {
+      _snack(error.message);
+    } catch (error, stack) {
+      debugPrint('$error\n$stack');
+      _snack('Something went wrong. Please try again.');
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -57,15 +111,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             child: Text(customer.email, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
           ),
           const SizedBox(height: 28),
-          Card(
-            child: Column(
-              children: [
-                const ListTile(
-                  leading: Icon(Icons.verified_user_outlined),
-                  title: Text('Signed in with Google'),
-                  subtitle: Text('Your orders are linked to this account.'),
-                ),
-              ],
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.verified_user_outlined),
+              title: Text('You are signed in'),
+              subtitle: Text('Your orders are linked to this account.'),
             ),
           ),
           const SizedBox(height: 16),
@@ -83,52 +133,122 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       );
     }
 
+    final showGoogle = widget.canSignIn || !widget.emailEnabled;
+    final showOr = widget.emailEnabled && widget.canSignIn;
+
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 24),
-                Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    gradient: Brand.heroGradient,
-                    borderRadius: BorderRadius.circular(26),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Brand.orange.withValues(alpha: 0.35),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
+                const SizedBox(height: 8),
+                Center(
+                  child: Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      gradient: Brand.heroGradient,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Brand.orange.withValues(alpha: 0.35),
+                          blurRadius: 22,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: const Center(child: Text('🍲', style: TextStyle(fontSize: 42))),
                   ),
-                  child: const Center(child: Text('🍲', style: TextStyle(fontSize: 46))),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
                 Text('Sign in to order', style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
-                  'Browse the menu freely. Sign in with Google to place your order and track it live — no new password to remember.',
+                  'Browse the menu freely. Sign in or create an account to place your order and track it live.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant, height: 1.5),
                 ),
-                const SizedBox(height: 28),
-                _GoogleButton(
-                  busy: _busy,
-                  enabled: widget.canSignIn,
-                  onPressed: () => _run(service.signIn, 'Sign-in did not work. Check your connection and try again.'),
-                ),
-                if (!widget.canSignIn)
+                const SizedBox(height: 24),
+                if (widget.emailEnabled) ...[
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Sign in')),
+                      ButtonSegment(value: true, label: Text('Create account')),
+                    ],
+                    selected: {_signUp},
+                    onSelectionChanged: _busy ? null : (s) => setState(() => _signUp = s.first),
+                    showSelectedIcon: false,
+                  ),
+                  const SizedBox(height: 18),
+                  if (_signUp) ...[
+                    TextField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Your name', prefixIcon: Icon(Icons.person_outline)),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _password,
+                    obscureText: !_showPassword,
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                        onPressed: () => setState(() => _showPassword = !_showPassword),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: _busy ? null : () => _submitEmail(service),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    child: _busy
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                        : Text(_signUp ? 'Create account' : 'Sign in'),
+                  ),
+                ],
+                if (showOr)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Row(
+                      children: [
+                        Expanded(child: Divider(color: theme.colorScheme.outlineVariant)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('or', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                        ),
+                        Expanded(child: Divider(color: theme.colorScheme.outlineVariant)),
+                      ],
+                    ),
+                  ),
+                if (showGoogle) ...[
+                  if (!showOr) const SizedBox(height: 4),
+                  _GoogleButton(
+                    busy: _busy,
+                    enabled: widget.canSignIn,
+                    onPressed: () => _run(service.signIn, 'Sign-in did not work. Check your connection and try again.'),
+                  ),
+                ],
+                if (!widget.emailEnabled && !widget.canSignIn)
                   const Padding(
                     padding: EdgeInsets.only(top: 14),
                     child: Text('Sign-in is not available in this test version.', textAlign: TextAlign.center),
                   ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
                 Text(
                   'By continuing you agree to our Terms & Privacy. We only use your name and email to manage your orders.',
                   textAlign: TextAlign.center,

@@ -51,9 +51,27 @@ class AccountService {
     return true;
   }
 
+  /// Creates an account with an email and password. Returns true when the
+  /// customer is signed in right away, or false when the project still needs
+  /// them to confirm their email first.
+  Future<bool> signUpWithEmail({required String name, required String email, required String password}) async {
+    final res = await Supabase.instance.client.auth.signUp(email: email, password: password, data: {'full_name': name});
+    return res.session != null;
+  }
+
+  Future<void> signInWithEmail({required String email, required String password}) async {
+    await Supabase.instance.client.auth.signInWithPassword(email: email, password: password);
+  }
+
   Future<void> signOut() async {
     await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
     // Lets the customer choose a different Google account next time.
-    await (await _google()).signOut();
+    if (Config.hasGoogleSignIn) {
+      try {
+        await (await _google()).signOut();
+      } catch (_) {
+        // Google was never used this session; nothing to sign out of.
+      }
+    }
   }
 }
