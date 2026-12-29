@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { DishEditor } from './DishEditor';
 import { photoUrl, rupees, type Category, type Dish, type DishInput } from './menu';
 import { useMenu, type MenuActions } from './useMenu';
@@ -71,28 +71,62 @@ function CategoryBlock({
   actions: MenuActions;
 }) {
   const [editing, setEditing] = useState<Dish | 'new' | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState(category.name);
 
   const save = (dish: Dish | null) => (input: DishInput) =>
     dish ? actions.updateDish(dish.id, input) : actions.addDish(input, dishes);
 
+  const submitRename = async (e: FormEvent) => {
+    e.preventDefault();
+    const next = draft.trim();
+    if (next && next !== category.name) {
+      if (await actions.renameCategory(category.id, next)) setRenaming(false);
+    } else {
+      setRenaming(false);
+    }
+  };
+
   return (
     <section className={`panel category ${category.is_hidden ? 'hidden-cat' : ''}`}>
       <header className="category-head">
-        <h2>{category.name}</h2>
-        {category.is_hidden && <span className="tag">Hidden</span>}
-        <div className="spacer" />
-        <button className="quiet" onClick={() => void actions.setCategoryHidden(category.id, !category.is_hidden)}>
-          {category.is_hidden ? 'Show' : 'Hide'}
-        </button>
-        {dishes.length === 0 && (
-          <button
-            className="quiet danger"
-            onClick={() => {
-              if (confirm(`Delete the empty category "${category.name}"?`)) void actions.deleteCategory(category.id);
-            }}
-          >
-            Delete
-          </button>
+        {renaming ? (
+          <form className="cat-rename" onSubmit={submitRename}>
+            <input autoFocus value={draft} maxLength={50} onChange={(e) => setDraft(e.target.value)} />
+            <button className="quiet small" type="submit">Save</button>
+            <button
+              className="quiet small"
+              type="button"
+              onClick={() => {
+                setDraft(category.name);
+                setRenaming(false);
+              }}
+            >
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <>
+            <h2>{category.name}</h2>
+            {category.is_hidden && <span className="tag">Hidden</span>}
+            <div className="spacer" />
+            <button className="quiet" onClick={() => { setDraft(category.name); setRenaming(true); }}>
+              Rename
+            </button>
+            <button className="quiet" onClick={() => void actions.setCategoryHidden(category.id, !category.is_hidden)}>
+              {category.is_hidden ? 'Show' : 'Hide'}
+            </button>
+            {dishes.length === 0 && (
+              <button
+                className="quiet danger"
+                onClick={() => {
+                  if (confirm(`Delete the empty category "${category.name}"?`)) void actions.deleteCategory(category.id);
+                }}
+              >
+                Delete
+              </button>
+            )}
+          </>
         )}
       </header>
 

@@ -33,4 +33,22 @@ export async function removeAdmin(db: SupabaseClient, userId: string): Promise<s
   return error ? error.message : null;
 }
 
-export const ROLE_LABEL: Record<Role, string> = { owner: 'Owner', admin: 'Admin', staff: 'Kitchen staff' };
+/** Promote a member to super admin (owner). */
+export async function grantSuperAdmin(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { error } = await db.rpc('grant_super_admin', { p_user: userId });
+  return error ? error.message : null;
+}
+
+/** Step a super admin down to admin. */
+export async function revokeSuperAdmin(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { error } = await db.rpc('revoke_super_admin', { p_user: userId });
+  return error ? error.message : null;
+}
+
+/** Clear a member's 2FA so they set it up again on next sign-in. */
+export async function resetMemberMfa(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { error } = await db.rpc('reset_member_mfa', { p_user: userId });
+  return error ? error.message : null;
+}
+
+export const ROLE_LABEL: Record<Role, string> = { owner: 'Super Admin', admin: 'Admin', staff: 'Kitchen staff' };

@@ -1,6 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { addAdmin, loadMembers, removeAdmin, ROLE_LABEL, setRole, type Member, type Role } from './members';
+import {
+  addAdmin,
+  grantSuperAdmin,
+  loadMembers,
+  removeAdmin,
+  resetMemberMfa,
+  revokeSuperAdmin,
+  ROLE_LABEL,
+  setRole,
+  type Member,
+  type Role,
+} from './members';
 import { ErrorText } from './ui';
 
 const AV_COLORS = ['#2f6bff', '#1ba672', '#f59e0b', '#8b5cf6', '#e5484d', '#0ea5e9'];
@@ -41,7 +52,7 @@ export function UsersPage({ db, email }: { db: SupabaseClient; email: string }) 
       <div className="tiles">
         <Tile icon="👥" bg="var(--indigo-soft)" k="Team members" v={String(members.length)} />
         <Tile icon="🔐" bg="var(--green-soft)" k="2-factor on" v={`${mfaOn} / ${members.length}`} d="Required for admins" />
-        <Tile icon="👑" bg="var(--amber-soft)" k="Your role" v={youOwner ? 'Owner' : 'Admin'} />
+        <Tile icon="👑" bg="var(--amber-soft)" k="Your role" v={youOwner ? 'Super Admin' : ROLE_LABEL.admin} />
       </div>
 
       {youOwner && <InviteForm db={db} onDone={load} />}
@@ -61,7 +72,7 @@ export function UsersPage({ db, email }: { db: SupabaseClient; email: string }) 
       </div>
 
       <div className="legend">
-        <span><b>Owner</b> — full access, team &amp; settings</span>
+        <span><b>Super Admin</b> — full access, team &amp; settings</span>
         <span><b>Admin</b> — menu, orders, settings</span>
         <span><b>Kitchen staff</b> — orders only</span>
       </div>
@@ -74,22 +85,30 @@ function MemberRow({ db, member, youOwner, isYou, onDone }: { db: SupabaseClient
   const [error, setError] = useState<string | null>(null);
   const name = member.full_name?.trim() || member.email.split('@')[0] || member.email;
 
-  const change = async (role: Role) => {
+  const run = async (work: Promise<string | null>) => {
     setBusy(true);
-    setError(await setRole(db, member.user_id, role));
+    setError(await work);
     setBusy(false);
     await onDone();
   };
 
-  const remove = async () => {
-    setBusy(true);
-    const err = await removeAdmin(db, member.user_id);
-    setError(err);
-    setBusy(false);
-    await onDone();
+  const change = (role: Role) => run(setRole(db, member.user_id, role));
+  const remove = () => {
+    if (confirm(`Remove ${name} from the admin team?`)) void run(removeAdmin(db, member.user_id));
+  };
+  const promote = () => {
+    if (confirm(`Make ${name} a Super Admin? They will have full access, including team and settings.`))
+      void run(grantSuperAdmin(db, member.user_id));
+  };
+  const stepDown = () => {
+    if (confirm(`Step ${name} down from Super Admin to Admin?`)) void run(revokeSuperAdmin(db, member.user_id));
+  };
+  const resetMfa = () => {
+    if (confirm(`Reset 2FA for ${name}? They will set up a new authenticator the next time they sign in.`))
+      void run(resetMemberMfa(db, member.user_id));
   };
 
-  const canManage = youOwner && member.role !== 'owner';
+  const isOwner = member.role === 'owner';
   return (
     <tr>
       <td>
@@ -103,17 +122,29 @@ function MemberRow({ db, member, youOwner, isYou, onDone }: { db: SupabaseClient
       <td>{member.mfa_enabled ? <span className="mfa-on">🔒 Enabled</span> : <span className="mfa-off">⚠ Not set</span>}</td>
       {youOwner && (
         <td>
-          {canManage ? (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <select className="role-select" disabled={busy} value={member.role} onChange={(e) => void change(e.target.value as Role)}>
-                <option value="admin">Admin</option>
-                <option value="staff">Kitchen staff</option>
-              </select>
-              <button className="danger small" disabled={busy} onClick={() => void remove()}>Remove</button>
+          {isYou ? (
+            <span className="muted">—</span>
+          ) : (
+            <div className="row-actions">
+              {!isOwner && (
+                <select className="role-select" disabled={busy} value={member.role} onChange={(e) => void change(e.target.value as Role)}>
+                  <option value="admin">Admin</option>
+                  <option value="staff">Kitchen staff</option>
+                </select>
+              )}
+              {isOwner ? (
+                <button className="quiet small" disabled={busy} onClick={stepDown}>Step down</button>
+              ) : (
+                <button className="quiet small" disabled={busy} onClick={promote}>Make super admin</button>
+              )}
+              {member.mfa_enabled && (
+                <button className="quiet small" disabled={busy} onClick={resetMfa}>Reset 2FA</button>
+              )}
+              {!isOwner && (
+                <button className="danger small" disabled={busy} onClick={remove}>Remove</button>
+              )}
               {error && <ErrorText>{error}</ErrorText>}
             </div>
-          ) : (
-            <span className="muted">—</span>
           )}
         </td>
       )}
