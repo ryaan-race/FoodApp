@@ -98,6 +98,16 @@ code { overflow-wrap: anywhere; }
   .content { padding: 16px; }
 }
 
+/* small phones: stack paired inputs and let dish rows wrap cleanly */
+@media (max-width: 560px) {
+  .two { grid-template-columns: 1fr; }
+  .dish { flex-wrap: wrap; }
+  .dish-text { flex: 1 1 calc(100% - 65px); }
+  .dish-buttons { max-width: none; width: 100%; justify-content: flex-start; margin-top: 2px; }
+  .appbar { padding: 12px 14px; }
+  .appbar .title h1 { font-size: 1.15rem; }
+}
+
 /* ---- buttons / forms ---- */
 button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 18px; border: 0; border-radius: 11px; background: var(--brand); color: var(--on-brand); cursor: pointer; }
 button:hover { background: var(--brand-dark); }
