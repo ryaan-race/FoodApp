@@ -116,6 +116,9 @@ function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onS
           {navButton('company', '🏪', 'Company')}
           {navButton('users', '👥', 'Users')}
         </nav>
+        <a className="view-shop" href="/" title="Open the customer shop in this tab">
+          🛍️ View shop
+        </a>
         <div className="me">
           <span className="av" aria-hidden="true">{(email[0] ?? '?').toUpperCase()}</span>
           <div className="who"><b>Signed in</b><small>{email}</small></div>

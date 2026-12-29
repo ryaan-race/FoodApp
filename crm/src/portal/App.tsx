@@ -56,12 +56,13 @@ function Shell({ db }: { db: SupabaseClient }) {
   }, [menu]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const liveCount = orders.filter((o) => !isOver(o.status)).length;
+  const logoUrl = kitchen ? photoUrl(db, kitchen.logo_path) : null;
 
   return (
     <div className="app">
-      <Header kitchen={kitchen} view={view} setView={setView} cartCount={cart.count} liveOrders={liveCount} />
+      <Header kitchen={kitchen} logoUrl={logoUrl} view={view} setView={setView} cartCount={cart.count} liveOrders={liveCount} />
       <main className="wrap">
-        {view === 'menu' && <MenuView db={db} kitchen={kitchen} menu={menu} onGoCart={() => setView('cart')} />}
+        {view === 'menu' && <MenuView db={db} kitchen={kitchen} logoUrl={logoUrl} menu={menu} onGoCart={() => setView('cart')} />}
         {view === 'cart' && (
           <CartView
             db={db}
@@ -84,16 +85,17 @@ function Shell({ db }: { db: SupabaseClient }) {
 // ---------- Header ----------
 function Header(props: {
   kitchen: Kitchen | null;
+  logoUrl: string | null;
   view: View;
   setView: (v: View) => void;
   cartCount: number;
   liveOrders: number;
 }) {
-  const { kitchen, view, setView, cartCount } = props;
+  const { kitchen, logoUrl, view, setView, cartCount } = props;
   return (
     <header className="appbar">
       <div className="brand" onClick={() => setView('menu')}>
-        <div className="logo">🍲</div>
+        <div className="logo">{logoUrl ? <img src={logoUrl} alt="" /> : '🍲'}</div>
         <div>
           <b>{kitchen?.name ?? 'My Home Kitchen'}</b>
           {kitchen && (
@@ -242,10 +244,11 @@ function CategoryNav({ items, onJump }: { items: { id: string; label: string; co
 function MenuView(props: {
   db: SupabaseClient;
   kitchen: Kitchen | null;
+  logoUrl: string | null;
   menu: Menu | null;
   onGoCart: () => void;
 }) {
-  const { db, kitchen, menu } = props;
+  const { db, kitchen, logoUrl, menu } = props;
   const cart = useCart();
   const [query, setQuery] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
@@ -285,6 +288,7 @@ function MenuView(props: {
       {kitchen && (
         <div className="hero">
           <div className="hero-top">
+            {logoUrl && <img className="hero-logo" src={logoUrl} alt="" />}
             <div className="hero-id">
               <h1>{kitchen.name}</h1>
               {kitchen.tagline && <p>{kitchen.tagline}</p>}
@@ -369,7 +373,33 @@ function MenuView(props: {
           <span>View cart →</span>
         </button>
       )}
+
+      {kitchen && <Footer kitchen={kitchen} logoUrl={logoUrl} />}
     </div>
+  );
+}
+
+function Footer({ kitchen, logoUrl }: { kitchen: Kitchen; logoUrl: string | null }) {
+  const hasContact = kitchen.address || kitchen.phone || kitchen.hours_text;
+  return (
+    <footer className="shop-footer">
+      <div className="foot-brand">
+        <div className="foot-logo">{logoUrl ? <img src={logoUrl} alt="" /> : '🍲'}</div>
+        <b>{kitchen.name}</b>
+      </div>
+      {hasContact && (
+        <div className="foot-info">
+          {kitchen.address && <span>📍 {kitchen.address}</span>}
+          {kitchen.phone && (
+            <span>
+              📞 <a href={`tel:${kitchen.phone}`}>{kitchen.phone}</a>
+            </span>
+          )}
+          {kitchen.hours_text && <span>🕑 {kitchen.hours_text}</span>}
+        </div>
+      )}
+      <p className="foot-note">Powered by {kitchen.name} · Home-cooked with care</p>
+    </footer>
   );
 }
 

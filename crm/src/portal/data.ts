@@ -93,6 +93,7 @@ export type Kitchen = {
   is_open: boolean;
   closed_message: string;
   address: string;
+  phone: string;
   hours_text: string;
   logo_path: string | null;
   min_order_paise: number;
@@ -104,7 +105,7 @@ export type Kitchen = {
 };
 
 export const KITCHEN_COLUMNS =
-  'name, tagline, is_open, closed_message, address, hours_text, logo_path, min_order_paise, ' +
+  'name, tagline, is_open, closed_message, address, phone, hours_text, logo_path, min_order_paise, ' +
   'delivery_fee_paise, free_delivery_above_paise, offers_delivery, offers_pickup, upi_id';
 
 export function deliveryFeeFor(k: Kitchen, itemsPaise: number): number {
