@@ -152,6 +152,25 @@
   .signin .skip{margin-top:18px;font-size:14px;color:var(--muted);font-weight:600}
   .signin .skip u{color:var(--orange)}
   .terms{position:absolute;bottom:26px;left:32px;right:32px;font-size:11px;color:#B0B0B0;line-height:1.5}
+  /* search filters */
+  .fchip{flex:none;padding:8px 14px;border-radius:20px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:700;color:#3A3F47}
+  .fchip.on{background:#EAF8F1;border-color:#BBE6D4;color:var(--green-dark)}
+  /* account */
+  .prof{display:flex;align-items:center;gap:14px;padding:22px 18px}
+  .prof .av{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#FF7A3D,#FF5200);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+  .prof .nm{font-size:19px;font-weight:800}.prof .em{font-size:13px;color:var(--muted);margin-top:3px}
+  .arow{display:flex;align-items:center;gap:14px;padding:16px 18px;border-top:1px solid var(--line);font-size:15px;font-weight:600}
+  .arow .ei{font-size:19px;width:26px;text-align:center}
+  .arow .ch{margin-left:auto;color:#C7C7C7;font-size:20px}
+  .arow.out{color:#C0392B;font-weight:700}
+  /* success */
+  .success{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px;background:radial-gradient(400px 240px at 50% 14%,#EAF8F1,transparent)}
+  .success .tick{width:104px;height:104px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:56px;box-shadow:0 16px 34px rgba(27,166,114,.4)}
+  .success h1{font-size:25px;font-weight:800;margin-top:22px}
+  .success p{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .success .card{margin-top:22px;width:100%;border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left}
+  .success .card .r{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:8px}
+  .success .track{margin-top:22px;width:100%;height:52px;background:var(--orange);color:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 10px 24px rgba(255,82,0,.3)}
 </style>
 </head>
 <body>
@@ -294,6 +313,89 @@
         <div class="skip">Just browsing? <u>Explore the menu →</u></div>
       </div>
       <div class="terms">By continuing you agree to our Terms &amp; Privacy Policy. We only use your name &amp; email to manage your orders.</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ 5. SEARCH ============ -->
+<div class="wrap">
+  <div class="cap">5 · Search</div>
+  <div class="phone" id="search"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="bk">←</span>
+        <div class="search" style="flex:1;margin:0;background:#fff;border-color:#E3E3E3;color:var(--ink);font-weight:600"><span class="mag"></span>paneer</div>
+      </div>
+      <div class="chips" style="padding:14px 18px 10px"><div class="fchip on">🟢 Veg only</div><div class="fchip">Specials</div><div class="fchip">Under ₹150</div></div>
+      <div class="scroll">
+        <div class="dish"><div class="info">
+          <span class="vegmark"></span><span class="best">★ Bestseller</span>
+          <div class="nm">Paneer Butter Masala</div><div class="pr">₹180</div>
+          <div class="ds">Cottage cheese in rich tomato-cashew gravy.</div></div>
+          <div class="thumb em-bg-c">🧆<div class="add">ADD</div></div>
+        </div>
+        <div class="dish"><div class="info">
+          <span class="vegmark"></span>
+          <div class="nm">Paneer Tikka</div><div class="pr">₹160</div>
+          <div class="ds">Char-grilled marinated paneer with peppers &amp; onion.</div></div>
+          <div class="thumb em-bg-b">🍢<div class="add">ADD</div></div>
+        </div>
+        <div class="dish"><div class="info">
+          <span class="vegmark"></span>
+          <div class="nm">Shahi Paneer</div><div class="pr">₹190</div>
+          <div class="ds">Creamy mughlai gravy with cashew &amp; mild spices.</div></div>
+          <div class="thumb em-bg-a">🥘<div class="add">ADD</div></div>
+        </div>
+      </div>
+      <div class="nav">
+        <a><span class="gl">🍽️</span>Menu</a><a class="on"><span class="gl">🔎</span>Search</a>
+        <a><span class="gl">🛒</span>Cart</a><a><span class="gl">🧾</span>Orders</a><a><span class="gl">👤</span>Account</a>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ 6. ACCOUNT ============ -->
+<div class="wrap">
+  <div class="cap">6 · Account</div>
+  <div class="phone" id="account"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body">
+      <div class="topbar"><h2>Account</h2></div>
+      <div class="scroll">
+        <div class="prof"><div class="av">A</div><div><div class="nm">Aarav Shah</div><div class="em">aarav.shah@gmail.com</div></div></div>
+        <div class="arow"><span class="ei">📍</span>Your addresses<span class="ch">›</span></div>
+        <div class="arow"><span class="ei">🧾</span>Your orders<span class="ch">›</span></div>
+        <div class="arow"><span class="ei">📲</span>Payment &amp; UPI<span class="ch">›</span></div>
+        <div class="arow"><span class="ei">🔔</span>Notifications<span class="ch">›</span></div>
+        <div class="arow"><span class="ei">❓</span>Help &amp; support<span class="ch">›</span></div>
+        <div class="arow out"><span class="ei">↩︎</span>Sign out</div>
+      </div>
+      <div class="nav">
+        <a><span class="gl">🍽️</span>Menu</a><a><span class="gl">🔎</span>Search</a>
+        <a><span class="gl">🛒</span>Cart</a><a><span class="gl">🧾</span>Orders</a><a class="on"><span class="gl">👤</span>Account</a>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ 7. ORDER PLACED ============ -->
+<div class="wrap">
+  <div class="cap">7 · Order placed</div>
+  <div class="phone" id="success"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body">
+      <div class="success">
+        <div class="tick">✓</div>
+        <h1>Order placed!</h1>
+        <p>Thanks! The kitchen is preparing your food.<br>Order #1047 · Arriving by 8:15 PM</p>
+        <div class="card">
+          <div class="r"><span>Special Veg Thali × 1</span><b>₹140</b></div>
+          <div class="r"><span>Paneer Butter Masala × 1</span><b>₹180</b></div>
+          <div class="r" style="border-top:1px dashed #D5D5D5;padding-top:9px;margin-top:2px"><b>To Pay · UPI</b><b>₹345</b></div>
+        </div>
+        <div class="track">Track your order →</div>
+      </div>
     </div>
   </div></div>
 </div>
