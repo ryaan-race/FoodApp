@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:orders/kitchen.dart';
 import 'package:orders/menu.dart';
 import 'package:orders/menu_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -114,8 +115,20 @@ void main() {
     expect(error, isNotNull, reason: 'it ends by asking the provider to reconnect');
   });
 
+  void sizePhone(WidgetTester t, {double width = 420}) {
+    t.view.physicalSize = Size(width, 2200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+  }
+
   Widget wrap(List<MenuState> stream) => ProviderScope(
-    overrides: [menuProvider.overrideWith((ref) => Stream.fromIterable(stream))],
+    overrides: [
+      menuProvider.overrideWith((ref) => Stream.fromIterable(stream)),
+      kitchenProvider.overrideWith(
+        (ref) => Stream.value(const KitchenState(Kitchen(name: 'Asha', tagline: '', isOpen: true, closedMessage: ''))),
+      ),
+    ],
     child: const MaterialApp(home: Scaffold(body: MenuPage())),
   );
 
@@ -131,27 +144,31 @@ void main() {
   );
 
   testWidgets('shows specials, categories and a sold-out label', (tester) async {
+    sizePhone(tester);
     await tester.pumpWidget(wrap([sample]));
     await tester.pumpAndSettle();
     expect(find.text("Today's specials"), findsOneWidget);
-    expect(find.text('Thali'), findsOneWidget);
-    expect(find.text('Snacks'), findsOneWidget);
+    // Each category shows as a filter chip and as a section heading.
+    expect(find.text('Thali'), findsWidgets);
+    expect(find.text('Snacks'), findsWidgets);
     expect(find.text('Sold out'), findsOneWidget);
     // Veg Thali appears once under its category and once under specials.
     expect(find.text('Veg Thali'), findsNWidgets(2));
   });
 
-  testWidgets('the Veg filter hides non-vegetarian dishes', (tester) async {
+  testWidgets('the Veg toggle hides non-vegetarian dishes', (tester) async {
+    sizePhone(tester);
     await tester.pumpWidget(wrap([sample]));
     await tester.pumpAndSettle();
     expect(find.text('Chicken Thali'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilterChip, 'Veg'));
+    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(find.text('Chicken Thali'), findsNothing);
     expect(find.text('Samosa'), findsOneWidget);
   });
 
   testWidgets('searching narrows to matching dishes', (tester) async {
+    sizePhone(tester);
     await tester.pumpWidget(wrap([sample]));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(SearchBar), 'samosa');
@@ -162,9 +179,19 @@ void main() {
   });
 
   testWidgets('an offline menu shows the saved-copy banner', (tester) async {
+    sizePhone(tester);
     await tester.pumpWidget(wrap([MenuState(sample.menu, offline: true)]));
     await tester.pumpAndSettle();
     expect(find.textContaining('saved menu'), findsOneWidget);
     expect(find.text('Samosa'), findsOneWidget);
+  });
+
+  testWidgets('the menu lays out without overflow on a narrow 320px screen', (tester) async {
+    sizePhone(tester, width: 320);
+    await tester.pumpWidget(wrap([sample]));
+    await tester.pumpAndSettle();
+    // Any RenderFlex overflow throws and fails the test; reaching here means none.
+    expect(find.text('Veg Thali'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }

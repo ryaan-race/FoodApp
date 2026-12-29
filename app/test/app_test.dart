@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,13 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orders/account.dart';
 import 'package:orders/account_page.dart';
-import 'package:orders/home_page.dart';
 import 'package:orders/kitchen.dart';
 import 'package:orders/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-const open = Kitchen(name: 'Asha Kitchen', tagline: 'Fresh thali', isOpen: true, closedMessage: 'Back at 6');
-const closed = Kitchen(name: 'Asha Kitchen', tagline: 'Fresh thali', isOpen: false, closedMessage: 'Back at 6');
 
 class FakeAccount extends AccountService {
   FakeAccount(this.onSignIn);
@@ -22,6 +17,9 @@ class FakeAccount extends AccountService {
   @override
   Future<bool> signIn() => onSignIn();
 }
+
+OutlinedButton googleButton(WidgetTester tester) =>
+    tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Continue with Google'));
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -34,34 +32,7 @@ void main() {
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
     expect(find.text('Sign-in is not available in this test version.'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-  });
-
-  testWidgets('home follows live changes and keeps details when offline', (tester) async {
-    final live = StreamController<KitchenState>();
-    addTearDown(live.close);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [kitchenProvider.overrideWith((ref) => live.stream)],
-        child: const MaterialApp(home: Scaffold(body: HomePage())),
-      ),
-    );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-
-    live.add(const KitchenState(closed));
-    await tester.pumpAndSettle();
-    expect(find.text('Closed now'), findsOneWidget);
-    expect(find.text('Back at 6'), findsOneWidget);
-
-    live.add(const KitchenState(open));
-    await tester.pumpAndSettle();
-    expect(find.text('Open now'), findsOneWidget);
-    expect(find.text('Back at 6'), findsNothing);
-
-    live.add(const KitchenState(open, offline: true));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('You are offline'), findsOneWidget);
-    expect(find.text('Asha Kitchen'), findsOneWidget);
+    expect(googleButton(tester).onPressed, isNull);
   });
 
   test('starts from the saved copy and reconnects after the connection drops', () async {
@@ -101,7 +72,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.textContaining('Sign-in did not work'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
+    expect(googleButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('a signed-in customer sees their account', (tester) async {

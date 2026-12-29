@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home Kitchen — App Mockups</title>
+<style>
+  :root{
+    --orange:#FF5200; --orange-dark:#E04700; --green:#1BA672; --green-dark:#13855B;
+    --ink:#1A1A1A; --muted:#6B6B6B; --line:#EDEDED; --bg:#FFFFFF; --soft:#F6F6F6;
+    --veg:#1BA672; --amber:#FFB300; --shadow:0 6px 24px rgba(0,0,0,.08);
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  body{background:#E9EBEF;font-family:var(--font);color:var(--ink);padding:40px;display:flex;flex-wrap:wrap;gap:48px}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .cap{font-size:15px;font-weight:600;color:#3A3F47;letter-spacing:.2px}
+  .phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;
+    box-shadow:0 24px 60px rgba(20,24,40,.22);border:10px solid #111;}
+  .scr{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+  /* status bar */
+  .status{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:14px;font-weight:600;flex:none}
+  .status .ic{display:flex;gap:6px;align-items:center}
+  .status .bars{display:inline-block;width:17px;height:11px;background:
+    linear-gradient(to right,#1A1A1A 0 3px,transparent 3px 4px,#1A1A1A 4px 7px,transparent 7px 8px,#1A1A1A 8px 11px,transparent 11px 12px,#1A1A1A 12px 17px)}
+  .batt{width:24px;height:12px;border:1.5px solid #1A1A1A;border-radius:3px;position:relative;padding:1.5px}
+  .batt::after{content:"";position:absolute;right:-3px;top:3px;width:2px;height:6px;background:#1A1A1A;border-radius:0 2px 2px 0}
+  .batt i{display:block;height:100%;width:72%;background:#1A1A1A;border-radius:1px}
+  .body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .scroll{flex:1;overflow:hidden}
+  /* header */
+  .loc{padding:4px 18px 12px;display:flex;align-items:center;justify-content:space-between}
+  .loc .lbl{font-size:12px;color:var(--orange);font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+  .loc .addr{font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px;margin-top:1px}
+  .loc .addr small{font-weight:500;color:var(--muted);font-size:13px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#FF7A3D,#FF5200);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+  .search{margin:0 18px 14px;height:48px;background:var(--soft);border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--muted);font-size:15px}
+  .search .mag{width:18px;height:18px;border:2px solid var(--orange);border-radius:50%;position:relative;flex:none}
+  .search .mag::after{content:"";position:absolute;width:7px;height:2px;background:var(--orange);right:-4px;bottom:0;transform:rotate(45deg)}
+  /* hero */
+  .hero{margin:0 18px 16px;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);background:#fff;border:1px solid var(--line)}
+  .hero .banner{height:120px;background:
+    radial-gradient(120px 80px at 80% -10%,rgba(255,255,255,.35),transparent),
+    linear-gradient(120deg,#FF7A3D,#FF5200 60%,#E04700);position:relative;display:flex;align-items:flex-end;padding:14px 16px}
+  .hero .banner .em{position:absolute;right:14px;top:10px;font-size:58px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.2))}
+  .hero .banner .name{color:#fff;font-size:22px;font-weight:800;letter-spacing:.2px;text-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .hero .meta{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:13px;color:#3A3F47;font-weight:600}
+  .pill{display:inline-flex;align-items:center;gap:5px;background:#EAF8F1;color:var(--green-dark);padding:4px 9px;border-radius:8px;font-weight:700}
+  .star{display:inline-flex;align-items:center;gap:4px;background:var(--green);color:#fff;padding:3px 8px;border-radius:7px;font-weight:700}
+  .dot{width:4px;height:4px;border-radius:50%;background:#CFCFCF}
+  .vegtog{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--green-dark)}
+  .toggle{width:38px;height:22px;border-radius:12px;background:var(--green);position:relative;flex:none}
+  .toggle::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;right:2px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  /* chips */
+  .chips{display:flex;gap:9px;padding:0 18px 16px;overflow:hidden}
+  .chip{flex:none;padding:8px 14px;border-radius:11px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:600;color:#3A3F47;display:flex;align-items:center;gap:6px}
+  .chip.on{background:#FFF1EA;border-color:#FFD2BC;color:var(--orange-dark)}
+  /* section */
+  .sec{padding:2px 18px 8px;display:flex;align-items:center;justify-content:space-between}
+  .sec h3{font-size:17px;font-weight:800;letter-spacing:.2px}
+  .sec .bar{height:3px;width:34px;background:linear-gradient(90deg,var(--orange),transparent);border-radius:2px;margin-top:3px}
+  /* special cards */
+  .specials{display:flex;gap:12px;padding:4px 18px 18px;overflow:hidden}
+  .spcard{flex:none;width:150px;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.05)}
+  .spcard .im{height:96px;display:flex;align-items:center;justify-content:center;font-size:46px}
+  .spcard .t{padding:9px 11px}
+  .spcard .t b{font-size:13px;display:block;line-height:1.25}
+  .spcard .t .pr{font-size:13px;font-weight:800;color:var(--ink);margin-top:5px}
+  .spcard .badge{position:absolute;margin:8px;background:var(--amber);color:#4A2E00;font-size:10px;font-weight:800;padding:3px 7px;border-radius:6px}
+  /* dish row */
+  .divider{height:8px;background:var(--soft)}
+  .dishsec h3{padding:16px 18px 4px;font-size:17px;font-weight:800}
+  .dish{display:flex;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .dish .info{flex:1;min-width:0}
+  .vegmark{width:16px;height:16px;border:1.5px solid var(--veg);border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
+  .vegmark::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--veg)}
+  .vegmark.nv{border-color:#C0392B}.vegmark.nv::after{background:#C0392B;border-radius:0;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid #C0392B}
+  .best{font-size:11px;font-weight:800;color:#DB7B00;margin-left:8px}
+  .dish .nm{font-size:16px;font-weight:700;margin:6px 0 3px}
+  .dish .pr{font-size:15px;font-weight:700;margin-bottom:6px}
+  .dish .ds{font-size:12.5px;color:var(--muted);line-height:1.4}
+  .dish .thumb{width:112px;height:104px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;font-size:48px;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+  .add{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:#fff;color:var(--green-dark);border:1px solid #D6E9DF;font-size:14px;font-weight:800;letter-spacing:1px;padding:8px 20px;border-radius:11px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+  .qty{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:var(--green);color:#fff;border-radius:11px;display:flex;align-items:center;gap:0;box-shadow:0 4px 12px rgba(0,0,0,.15);font-weight:800}
+  .qty span{padding:8px 12px;font-size:16px}.qty b{padding:8px 4px;font-size:14px}
+  .em-bg-a{background:linear-gradient(135deg,#FFE4C4,#FFC98A)}
+  .em-bg-b{background:linear-gradient(135deg,#FFD9D1,#FFB3A0)}
+  .em-bg-c{background:linear-gradient(135deg,#E6F0C9,#C6E08E)}
+  .em-bg-d{background:linear-gradient(135deg,#E3D7FF,#C4AEF5)}
+  .em-bg-e{background:linear-gradient(135deg,#FFF0C2,#FFD95E)}
+  /* bottom nav */
+  .nav{height:70px;border-top:1px solid var(--line);display:flex;background:#fff;flex:none;padding-bottom:8px}
+  .nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted)}
+  .nav a.on{color:var(--orange)}
+  .nav .gl{width:22px;height:22px;opacity:.9}
+  /* floating cart */
+  .fcart{position:absolute;left:16px;right:16px;bottom:82px;height:56px;background:var(--green);color:#fff;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;box-shadow:0 10px 24px rgba(27,166,114,.4)}
+  .fcart .l{font-size:13px;font-weight:700}.fcart .l b{font-size:15px}
+  .fcart .r{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+  /* ---- cart screen ---- */
+  .topbar{height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);flex:none}
+  .topbar .bk{font-size:22px;font-weight:700}
+  .topbar h2{font-size:18px;font-weight:800}
+  .seg{margin:16px 18px;background:var(--soft);border-radius:14px;padding:5px;display:flex;font-weight:700;font-size:14px}
+  .seg div{flex:1;text-align:center;padding:10px;border-radius:10px;color:var(--muted)}
+  .seg div.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .citem{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .citem .th{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+  .citem .nm{font-size:15px;font-weight:700}.citem .pr{font-size:13px;color:var(--muted);margin-top:2px}
+  .stepper{margin-left:auto;display:flex;align-items:center;border:1px solid #D6E9DF;border-radius:10px;color:var(--green-dark);font-weight:800;overflow:hidden}
+  .stepper span{padding:7px 12px;font-size:16px}.stepper b{padding:7px 6px}
+  .bill{margin:14px 18px;background:var(--soft);border-radius:16px;padding:16px 18px}
+  .bill .r{display:flex;justify-content:space-between;font-size:13.5px;color:#4A4A4A;margin-bottom:10px}
+  .bill .r.tot{border-top:1px dashed #D5D5D5;padding-top:12px;margin-top:4px;font-size:16px;font-weight:800;color:var(--ink)}
+  .addrcard{margin:0 18px 14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+  .addrcard .pin{font-size:20px}
+  .addrcard .t b{font-size:14px}.addrcard .t p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .addrcard .ch{margin-left:auto;color:var(--orange);font-weight:800;font-size:12px}
+  .payrow{margin:0 18px 12px;display:flex;gap:10px}
+  .pay{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;font-size:13px;color:#4A4A4A}
+  .pay.on{border-color:var(--green);background:#EAF8F1;color:var(--green-dark)}
+  .pay .em{font-size:22px;display:block;margin-bottom:5px}
+  .cta{margin:auto 18px 20px;height:54px;background:var(--orange);color:#fff;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-weight:800;font-size:16px;box-shadow:0 10px 24px rgba(255,82,0,.35)}
+  /* ---- orders / tracking ---- */
+  .trackcard{margin:16px 18px;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .trackcard .hd{padding:14px 16px;background:linear-gradient(120deg,#1BA672,#13855B);color:#fff}
+  .trackcard .hd .st{font-size:17px;font-weight:800}
+  .trackcard .hd .sub{font-size:12.5px;opacity:.9;margin-top:2px}
+  .steps{padding:18px 16px 6px}
+  .step{display:flex;gap:12px;align-items:flex-start;position:relative;padding-bottom:18px}
+  .step .mk{width:22px;height:22px;border-radius:50%;background:#E4E7EC;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;z-index:1}
+  .step.done .mk{background:var(--green)}.step.now .mk{background:var(--orange);box-shadow:0 0 0 4px #FFE2D2}
+  .step::before{content:"";position:absolute;left:10px;top:22px;bottom:0;width:2px;background:#E4E7EC}
+  .step.done::before{background:var(--green)}
+  .step:last-child{padding-bottom:0}.step:last-child::before{display:none}
+  .step .tx b{font-size:14px;font-weight:700}.step .tx p{font-size:12px;color:var(--muted);margin-top:2px}
+  .osum{margin:0 18px 14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .osum .r{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:9px}
+  .osum .r b{font-weight:700}
+  .cancel{margin:0 18px;border:1.5px solid #F0C9C0;color:#C0392B;border-radius:12px;text-align:center;padding:12px;font-weight:800;font-size:14px}
+  .pasth{padding:18px 18px 6px;font-size:15px;font-weight:800;color:#3A3F47}
+  .porder{margin:0 18px 10px;border:1px solid var(--line);border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:12px}
+  .porder .em{font-size:26px}.porder .t b{font-size:13.5px}.porder .t p{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .porder .reorder{margin-left:auto;color:var(--orange);font-weight:800;font-size:12px;border:1px solid #FFD2BC;padding:7px 12px;border-radius:9px}
+  /* ---- sign in ---- */
+  .signin{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;text-align:center;background:
+    radial-gradient(400px 220px at 50% 12%,#FFF1EA,transparent)}
+  .signin .logo{width:96px;height:96px;border-radius:28px;background:linear-gradient(135deg,#FF7A3D,#FF5200);display:flex;align-items:center;justify-content:center;font-size:52px;box-shadow:0 14px 30px rgba(255,82,0,.35);margin-bottom:24px}
+  .signin h1{font-size:26px;font-weight:800;letter-spacing:.2px}
+  .signin p{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.5;max-width:260px}
+  .gbtn{margin-top:30px;width:100%;height:54px;border:1.5px solid #E2E2E2;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;font-weight:700;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+  .gicon{width:22px;height:22px}
+  .signin .skip{margin-top:18px;font-size:14px;color:var(--muted);font-weight:600}
+  .signin .skip u{color:var(--orange)}
+  .terms{position:absolute;bottom:26px;left:32px;right:32px;font-size:11px;color:#B0B0B0;line-height:1.5}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. HOME / MENU ============ -->
+<div class="wrap">
+  <div class="cap">1 · Home &amp; Menu (Swiggy-style)</div>
+  <div class="phone" id="home"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body"><div class="scroll">
+      <div class="loc">
+        <div><div class="lbl">◉ Delivering to</div><div class="addr">Home <small>· 221B, MG Road ▾</small></div></div>
+        <div class="avatar">R</div>
+      </div>
+      <div class="search"><span class="mag"></span>Search "paneer", "thali"…</div>
+      <div class="hero">
+        <div class="banner"><span class="em">🍲</span><div class="name">My Home Kitchen</div></div>
+        <div class="meta"><span class="star">4.8 ★</span><span>Pure Veg</span><span class="dot"></span><span class="pill">● Open · 30 min</span>
+          <span class="vegtog">VEG<span class="toggle"></span></span></div>
+      </div>
+      <div class="chips"><div class="chip on">🍱 Thalis</div><div class="chip">🥘 Main Course</div><div class="chip">🫓 Breads</div><div class="chip">🍮 Desserts</div></div>
+      <div class="sec"><div><h3>Today's Specials</h3><div class="bar"></div></div></div>
+      <div class="specials">
+        <div class="spcard"><span class="badge">BESTSELLER</span><div class="im em-bg-a">🍛</div><div class="t"><b>Special Veg Thali</b><div class="pr">₹140</div></div></div>
+        <div class="spcard"><div class="im em-bg-c">🧆</div><div class="t"><b>Paneer Butter Masala</b><div class="pr">₹180</div></div></div>
+        <div class="spcard"><div class="im em-bg-e">🥟</div><div class="t"><b>Chole Bhature</b><div class="pr">₹110</div></div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="dishsec"><h3>Thalis &amp; Mains</h3>
+        <div class="dish"><div class="info">
+          <span class="vegmark"></span><span class="best">★ Bestseller</span>
+          <div class="nm">Special Veg Thali</div><div class="pr">₹140</div>
+          <div class="ds">Dal, 2 sabzi, rice, 4 rotis, salad, sweet &amp; papad.</div></div>
+          <div class="thumb em-bg-a">🍛<div class="qty"><span>−</span><b>1</b><span>+</span></div></div>
+        </div>
+        <div class="dish"><div class="info">
+          <span class="vegmark"></span>
+          <div class="nm">Paneer Butter Masala</div><div class="pr">₹180</div>
+          <div class="ds">Cottage cheese in rich tomato-cashew gravy.</div></div>
+          <div class="thumb em-bg-c">🧆<div class="add">ADD</div></div>
+        </div>
+        <div class="dish"><div class="info">
+          <span class="vegmark"></span>
+          <div class="nm">Veg Biryani</div><div class="pr">₹150</div>
+          <div class="ds">Fragrant basmati with seasonal vegetables &amp; raita.</div></div>
+          <div class="thumb em-bg-e">🍚<div class="add">ADD</div></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="fcart"><div class="l"><b>1 item</b> · ₹140</div><div class="r">View Cart →</div></div>
+    <div class="nav">
+      <a class="on"><span class="gl">🍽️</span>Menu</a><a><span class="gl">🔎</span>Search</a>
+      <a><span class="gl">🛒</span>Cart</a><a><span class="gl">🧾</span>Orders</a><a><span class="gl">👤</span>Account</a>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ 2. CART ============ -->
+<div class="wrap">
+  <div class="cap">2 · Cart &amp; Bill</div>
+  <div class="phone" id="cart"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="bk">←</span><div><h2>Your Cart</h2><div style="font-size:12px;color:var(--muted)">My Home Kitchen</div></div></div>
+      <div class="scroll">
+        <div class="seg"><div class="on">🛵 Delivery</div><div>🏃 Pickup</div></div>
+        <div class="citem"><div class="th em-bg-a">🍛</div><div><div class="nm">Special Veg Thali</div><div class="pr">₹140</div></div>
+          <div class="stepper"><span>−</span><b>1</b><span>+</span></div></div>
+        <div class="citem"><div class="th em-bg-c">🧆</div><div><div class="nm">Paneer Butter Masala</div><div class="pr">₹180</div></div>
+          <div class="stepper"><span>−</span><b>1</b><span>+</span></div></div>
+        <div class="citem"><div class="th em-bg-e">🫓</div><div><div class="nm">Butter Naan × 2</div><div class="pr">₹80</div></div>
+          <div class="stepper"><span>−</span><b>2</b><span>+</span></div></div>
+        <div class="bill">
+          <div class="r"><span>Item total</span><span>₹400</span></div>
+          <div class="r"><span>Delivery fee · 2.1 km</span><span>₹25</span></div>
+          <div class="r"><span>Taxes &amp; charges</span><span>₹18</span></div>
+          <div class="r tot"><span>To Pay</span><span>₹443</span></div>
+        </div>
+        <div class="addrcard"><span class="pin">📍</span><div class="t"><b>Deliver to Home</b><p>221B, MG Road, Near City Mall, Bengaluru 560001</p></div><span class="ch">CHANGE</span></div>
+        <div class="payrow">
+          <div class="pay on"><span class="em">💵</span>Cash</div>
+          <div class="pay"><span class="em">📲</span>UPI</div>
+        </div>
+      </div>
+      <div class="cta"><span>₹443</span><span>Place Order →</span></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ 3. ORDER TRACKING ============ -->
+<div class="wrap">
+  <div class="cap">3 · Order Tracking &amp; History</div>
+  <div class="phone" id="orders"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="bk">←</span><h2>Your Orders</h2></div>
+      <div class="scroll">
+        <div class="trackcard">
+          <div class="hd"><div class="st">Preparing your food 🍳</div><div class="sub">Order #1042 · Arriving by 7:35 PM</div></div>
+          <div class="steps">
+            <div class="step done"><div class="mk">✓</div><div class="tx"><b>Order placed</b><p>7:02 PM</p></div></div>
+            <div class="step now"><div class="mk">●</div><div class="tx"><b>Being prepared</b><p>Kitchen accepted your order</p></div></div>
+            <div class="step"><div class="mk"></div><div class="tx"><b>Out for delivery</b><p>—</p></div></div>
+            <div class="step"><div class="mk"></div><div class="tx"><b>Delivered</b><p>—</p></div></div>
+          </div>
+        </div>
+        <div class="osum">
+          <div class="r"><span>Special Veg Thali × 1</span><b>₹140</b></div>
+          <div class="r"><span>Paneer Butter Masala × 1</span><b>₹180</b></div>
+          <div class="r"><span>Butter Naan × 2</span><b>₹80</b></div>
+          <div class="r" style="border-top:1px dashed #D5D5D5;padding-top:9px;margin-top:2px"><span>Total · Cash</span><b>₹443</b></div>
+        </div>
+        <div class="cancel">Cancel order</div>
+        <div class="pasth">Earlier orders</div>
+        <div class="porder"><span class="em">🍚</span><div class="t"><b>Veg Biryani + Gulab Jamun</b><p>Dec 24 · Delivered · ₹210</p></div><span class="reorder">REORDER</span></div>
+        <div class="porder"><span class="em">🍛</span><div class="t"><b>Special Veg Thali × 2</b><p>Dec 20 · Delivered · ₹280</p></div><span class="reorder">REORDER</span></div>
+      </div>
+      <div class="nav">
+        <a><span class="gl">🍽️</span>Menu</a><a><span class="gl">🔎</span>Search</a>
+        <a><span class="gl">🛒</span>Cart</a><a class="on"><span class="gl">🧾</span>Orders</a><a><span class="gl">👤</span>Account</a>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ============ 4. SIGN IN ============ -->
+<div class="wrap">
+  <div class="cap">4 · Sign in to order (Google)</div>
+  <div class="phone" id="signin"><div class="scr">
+    <div class="status"><span>9:41</span><span class="ic"><span class="bars"></span>📶<span class="batt"><i></i></span></span></div>
+    <div class="body">
+      <div class="signin">
+        <div class="logo">🍲</div>
+        <h1>My Home Kitchen</h1>
+        <p>Fresh home-cooked meals, made to order. Sign in to place your order and track it live.</p>
+        <div class="gbtn">
+          <svg class="gicon" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.6 13.2l7.8 6.1C12.2 13.3 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16z"/><path fill="#FBBC05" d="M10.4 28.3c-.5-1.4-.8-2.9-.8-4.3s.3-3 .8-4.3l-7.8-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.5l7.8-6.2z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.6l-7.1-5.5c-2 1.3-4.6 2.1-8.2 2.1-6.4 0-11.8-3.8-13.6-9.3l-7.8 6.2C6.4 42.6 14.6 48 24 48z"/></svg>
+          Continue with Google
+        </div>
+        <div class="skip">Just browsing? <u>Explore the menu →</u></div>
+      </div>
+      <div class="terms">By continuing you agree to our Terms &amp; Privacy Policy. We only use your name &amp; email to manage your orders.</div>
+    </div>
+  </div></div>
+</div>
+
+</body></html>
