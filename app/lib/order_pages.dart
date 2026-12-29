@@ -39,7 +39,10 @@ class CartBar extends ConsumerWidget {
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
                 ),
                 const Spacer(),
-                const Text('View Cart', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                const Text(
+                  'View Cart',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                ),
                 const SizedBox(width: 8),
                 const Icon(Icons.arrow_forward, color: Colors.white, size: 20),
               ],
@@ -72,7 +75,10 @@ class CartTab extends ConsumerWidget {
         if (!cart.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Text(kitchen?.name ?? '', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(
+              kitchen?.name ?? '',
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
           ),
         Expanded(
           child: cart.isEmpty
@@ -85,7 +91,9 @@ class CartTab extends ConsumerWidget {
                     _BillCard(itemsPaise: cart.itemsPaise),
                     if (belowMinimum) ...[
                       const SizedBox(height: 12),
-                      _Notice('The smallest order is ₹${rupees(kitchen.minOrderPaise)}. Add a little more to check out.'),
+                      _Notice(
+                        'The smallest order is ₹${rupees(kitchen.minOrderPaise)}. Add a little more to check out.',
+                      ),
                     ],
                   ],
                 ),
@@ -96,13 +104,17 @@ class CartTab extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: FilledButton(
-                onPressed: belowMinimum ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckoutPage())),
+                onPressed: belowMinimum
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckoutPage())),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('₹${rupees(cart.itemsPaise)}'),
-                    const Row(children: [Text('Proceed to checkout'), SizedBox(width: 8), Icon(Icons.arrow_forward, size: 20)]),
+                    const Row(
+                      children: [Text('Proceed to checkout'), SizedBox(width: 8), Icon(Icons.arrow_forward, size: 20)],
+                    ),
                   ],
                 ),
               ),
@@ -140,11 +152,21 @@ class _CartItems extends ConsumerWidget {
                             children: [
                               VegMark(isVeg: line.dish.isVeg, size: 13),
                               const SizedBox(width: 6),
-                              Expanded(child: Text(line.dish.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium)),
+                              Expanded(
+                                child: Text(
+                                  line.dish.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text('₹${rupees(line.linePaise)}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          Text(
+                            '₹${rupees(line.linePaise)}',
+                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
                         ],
                       ),
                     ),
@@ -172,13 +194,39 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFD6E9DF))),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFD6E9DF)),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InkWell(onTap: onRemove, child: const Padding(padding: EdgeInsets.all(7), child: Icon(Icons.remove, size: 16, color: Brand.greenDark))),
-          SizedBox(width: 22, child: Text('$quantity', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.greenDark))),
-          InkWell(onTap: onAdd, child: Padding(padding: const EdgeInsets.all(7), child: Icon(Icons.add, size: 16, color: onAdd == null ? Theme.of(context).disabledColor : Brand.greenDark))),
+          InkWell(
+            onTap: onRemove,
+            child: const Padding(
+              padding: EdgeInsets.all(7),
+              child: Icon(Icons.remove, size: 16, color: Brand.greenDark),
+            ),
+          ),
+          SizedBox(
+            width: 22,
+            child: Text(
+              '$quantity',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.greenDark),
+            ),
+          ),
+          InkWell(
+            onTap: onAdd,
+            child: Padding(
+              padding: const EdgeInsets.all(7),
+              child: Icon(
+                Icons.add,
+                size: 16,
+                color: onAdd == null ? Theme.of(context).disabledColor : Brand.greenDark,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -193,12 +241,18 @@ class _BillCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         children: [
           _billRow(context, 'Item total', '₹${rupees(itemsPaise)}'),
           const SizedBox(height: 10),
-          Text('Delivery & taxes are shown at checkout.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(
+            'Delivery & taxes are shown at checkout.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
         ],
       ),
     );
@@ -250,7 +304,12 @@ class _Notice extends StatelessWidget {
       children: [
         const Icon(Icons.info_outline, color: Brand.orangeDark, size: 20),
         const SizedBox(width: 10),
-        Expanded(child: Text(message, style: const TextStyle(color: Brand.orangeDark, fontWeight: FontWeight.w600))),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(color: Brand.orangeDark, fontWeight: FontWeight.w600),
+          ),
+        ),
       ],
     ),
   );
@@ -287,7 +346,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     if (!_form.currentState!.validate()) return;
     setState(() => _placing = true);
     try {
-      final placed = await ref.read(orderServiceProvider).place(
+      final placed = await ref
+          .read(orderServiceProvider)
+          .place(
             cart: ref.read(cartProvider),
             delivery: _delivery,
             paymentMethod: _payment,
@@ -299,7 +360,8 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       if (!mounted) return;
       Navigator.of(context).pop();
       ref.read(tabProvider.notifier).go(Tabs.orders);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Order ${placed.code} placed. Track it under Orders.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Order ${placed.code} placed. Track it under Orders.')));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_message(error))));
     }
@@ -320,10 +382,16 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final theme = Theme.of(context);
 
     if (customer == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Checkout')), body: const _SignInFirst());
+      return Scaffold(
+        appBar: AppBar(title: const Text('Checkout')),
+        body: const _SignInFirst(),
+      );
     }
     if (kitchen == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Checkout')), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(title: const Text('Checkout')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
     if (!_filledFromAccount) {
       _filledFromAccount = true;
@@ -365,13 +433,19 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               controller: _phone,
               decoration: const InputDecoration(labelText: 'Phone number', prefixIcon: Icon(Icons.phone_outlined)),
               keyboardType: TextInputType.phone,
-              validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch((v ?? '').replaceAll(RegExp(r'[\s-]'), '')) ? null : 'Enter a 10-digit phone number',
+              validator: (v) => RegExp(r'^\+?[0-9]{10,15}$').hasMatch((v ?? '').replaceAll(RegExp(r'[\s-]'), ''))
+                  ? null
+                  : 'Enter a 10-digit phone number',
             ),
             if (_delivery) ...[
               const SizedBox(height: 14),
               TextFormField(
                 controller: _address,
-                decoration: const InputDecoration(labelText: 'Delivery address', prefixIcon: Icon(Icons.location_on_outlined), alignLabelWithHint: true),
+                decoration: const InputDecoration(
+                  labelText: 'Delivery address',
+                  prefixIcon: Icon(Icons.location_on_outlined),
+                  alignLabelWithHint: true,
+                ),
                 minLines: 2,
                 maxLines: 3,
                 validator: (v) => (_delivery && (v == null || v.trim().isEmpty)) ? 'Please enter the address' : null,
@@ -380,7 +454,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _note,
-              decoration: const InputDecoration(labelText: 'Note for the kitchen (optional)', prefixIcon: Icon(Icons.sticky_note_2_outlined)),
+              decoration: const InputDecoration(
+                labelText: 'Note for the kitchen (optional)',
+                prefixIcon: Icon(Icons.sticky_note_2_outlined),
+              ),
               maxLength: 300,
             ),
             const SizedBox(height: 4),
@@ -424,7 +501,9 @@ class _PaymentOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: _tile(context, 'cash', Icons.payments_outlined, delivery ? 'Cash on delivery' : 'Cash on pickup')),
+        Expanded(
+          child: _tile(context, 'cash', Icons.payments_outlined, delivery ? 'Cash on delivery' : 'Cash on pickup'),
+        ),
         if (upiId != null) ...[
           const SizedBox(width: 10),
           Expanded(child: _tile(context, 'upi', Icons.qr_code_2, 'UPI')),
@@ -443,13 +522,24 @@ class _PaymentOptions extends StatelessWidget {
         decoration: BoxDecoration(
           color: on ? Brand.greenSoft : null,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: on ? Brand.green : Theme.of(context).colorScheme.outlineVariant, width: on ? 1.5 : 1),
+          border: Border.all(
+            color: on ? Brand.green : Theme.of(context).colorScheme.outlineVariant,
+            width: on ? 1.5 : 1,
+          ),
         ),
         child: Column(
           children: [
             Icon(icon, color: on ? Brand.greenDark : Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 6),
-            Text(label, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: on ? Brand.greenDark : Theme.of(context).colorScheme.onSurface)),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: on ? Brand.greenDark : Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
           ],
         ),
       ),
@@ -458,7 +548,12 @@ class _PaymentOptions extends StatelessWidget {
 }
 
 class _BillSummary extends StatelessWidget {
-  const _BillSummary({required this.itemsPaise, required this.feePaise, required this.delivery, required this.totalPaise});
+  const _BillSummary({
+    required this.itemsPaise,
+    required this.feePaise,
+    required this.delivery,
+    required this.totalPaise,
+  });
   final int itemsPaise;
   final int feePaise;
   final bool delivery;
@@ -470,11 +565,17 @@ class _BillSummary extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         children: [
           _row(theme, 'Items', '₹${rupees(itemsPaise)}'),
-          if (delivery) ...[const SizedBox(height: 10), _row(theme, feePaise == 0 ? 'Delivery (free)' : 'Delivery', '₹${rupees(feePaise)}')],
+          if (delivery) ...[
+            const SizedBox(height: 10),
+            _row(theme, feePaise == 0 ? 'Delivery (free)' : 'Delivery', '₹${rupees(feePaise)}'),
+          ],
           const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: DashedDivider()),
           _row(theme, 'To pay', '₹${rupees(totalPaise)}', strong: true),
         ],
@@ -483,10 +584,15 @@ class _BillSummary extends StatelessWidget {
   }
 
   Widget _row(ThemeData theme, String label, String value, {bool strong = false}) {
-    final style = strong ? theme.textTheme.titleLarge : theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final style = strong
+        ? theme.textTheme.titleLarge
+        : theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [Text(label, style: style), Text(value, style: strong ? theme.textTheme.titleLarge : theme.textTheme.bodyLarge)],
+      children: [
+        Text(label, style: style),
+        Text(value, style: strong ? theme.textTheme.titleLarge : theme.textTheme.bodyLarge),
+      ],
     );
   }
 }
@@ -500,7 +606,11 @@ class DashedDivider extends StatelessWidget {
         final count = (c.maxWidth / 8).floor();
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(count, (_) => SizedBox(width: 4, height: 1, child: ColoredBox(color: Theme.of(context).colorScheme.outlineVariant))),
+          children: List.generate(
+            count,
+            (_) =>
+                SizedBox(width: 4, height: 1, child: ColoredBox(color: Theme.of(context).colorScheme.outlineVariant)),
+          ),
         );
       },
     );
@@ -520,9 +630,16 @@ class _SignInFirst extends ConsumerWidget {
           children: [
             const Icon(Icons.lock_outline, size: 48, color: Brand.orange),
             const SizedBox(height: 16),
-            Text('Sign in to place your order', style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            Text(
+              'Sign in to place your order',
+              style: Theme.of(context).textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 8),
-            const Text('You can browse the menu freely. Signing in lets you order and track it.', textAlign: TextAlign.center),
+            const Text(
+              'You can browse the menu freely. Signing in lets you order and track it.',
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () {

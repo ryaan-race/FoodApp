@@ -50,13 +50,21 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             ),
           ),
           const SizedBox(height: 16),
-          Center(child: Text(customer.name.isEmpty ? 'Your account' : customer.name, style: theme.textTheme.headlineMedium)),
-          Center(child: Text(customer.email, style: TextStyle(color: theme.colorScheme.onSurfaceVariant))),
+          Center(
+            child: Text(customer.name.isEmpty ? 'Your account' : customer.name, style: theme.textTheme.headlineMedium),
+          ),
+          Center(
+            child: Text(customer.email, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          ),
           const SizedBox(height: 28),
           Card(
             child: Column(
               children: [
-                const ListTile(leading: Icon(Icons.verified_user_outlined), title: Text('Signed in with Google'), subtitle: Text('Your orders are linked to this account.')),
+                const ListTile(
+                  leading: Icon(Icons.verified_user_outlined),
+                  title: Text('Signed in with Google'),
+                  subtitle: Text('Your orders are linked to this account.'),
+                ),
               ],
             ),
           ),
@@ -64,7 +72,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _run(service.signOut, 'Could not sign out fully. Try again.'),
             icon: const Icon(Icons.logout),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), foregroundColor: theme.colorScheme.onSurface, side: BorderSide(color: theme.colorScheme.outlineVariant)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              foregroundColor: theme.colorScheme.onSurface,
+              side: BorderSide(color: theme.colorScheme.outlineVariant),
+            ),
             label: const Text('Sign out'),
           ),
         ],
@@ -84,7 +96,17 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 Container(
                   width: 92,
                   height: 92,
-                  decoration: BoxDecoration(gradient: Brand.heroGradient, borderRadius: BorderRadius.circular(26), boxShadow: [BoxShadow(color: Brand.orange.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 12))]),
+                  decoration: BoxDecoration(
+                    gradient: Brand.heroGradient,
+                    borderRadius: BorderRadius.circular(26),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Brand.orange.withValues(alpha: 0.35),
+                        blurRadius: 24,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
                   child: const Center(child: Text('🍲', style: TextStyle(fontSize: 46))),
                 ),
                 const SizedBox(height: 22),
@@ -149,7 +171,10 @@ class _GoogleButton extends StatelessWidget {
                 children: [
                   const _GoogleLogo(),
                   const SizedBox(width: 12),
-                  Text('Continue with Google', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    'Continue with Google',
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ],
               ),
       ),
@@ -175,6 +200,7 @@ class _GooglePainter extends CustomPainter {
       p.strokeWidth = s * 0.26;
       canvas.drawArc(Rect.fromLTWH(s * 0.13, s * 0.13, s * 0.74, s * 0.74), start, sweep, false, p);
     }
+
     arc(const Color(0xFFEA4335), 2.3, 1.2); // red top-left
     arc(const Color(0xFFFBBC05), 1.9, 0.9); // yellow left
     arc(const Color(0xFF34A853), 0.5, 1.4); // green bottom

@@ -8,7 +8,17 @@ afterEach(cleanup);
 
 type Options = { signedIn?: boolean; admin?: boolean; aal?: 'aal1' | 'aal2'; hasFactor?: boolean; saveFails?: boolean };
 
-const settings = { name: 'Asha Kitchen', tagline: '', phone: null, is_open: false, closed_message: '' };
+const settings = {
+  name: 'Asha Kitchen', tagline: '', address: '', phone: null, hours_text: '', logo_path: null,
+  is_open: false, closed_message: '',
+  offers_delivery: true, offers_pickup: true,
+  min_order_paise: 0, delivery_fee_paise: 0, free_delivery_above_paise: null, upi_id: null,
+};
+
+const MEMBERS = [
+  { user_id: 'u1', email: 'owner@example.com', full_name: 'Owner', role: 'owner', mfa_enabled: true, created_at: '2026-12-01T00:00:00Z' },
+  { user_id: 'u2', email: 'cook@example.com', full_name: 'Cook', role: 'staff', mfa_enabled: false, created_at: '2026-12-10T00:00:00Z' },
+];
 
 /** A small stand-in for the parts of Supabase the CRM calls. */
 function fakeDb(options: Options) {
@@ -61,7 +71,7 @@ function fakeDb(options: Options) {
       },
       update,
     }),
-    rpc: async () => ({ error: null }),
+    rpc: async (name: string) => (name === 'admin_members' ? { data: MEMBERS, error: null } : { error: null }),
     channel: () => {
       const ch = { on: () => ch, subscribe: () => ch };
       return ch;
@@ -76,7 +86,7 @@ test('explains what to do when no database is set', () => {
   expect(screen.getByRole('heading', { name: 'Connect the database' })).toBeTruthy();
 });
 
-test('goes from password to code to the kitchen page', async () => {
+test('goes from password to code to the admin console', async () => {
   const user = userEvent.setup();
   render(<App db={fakeDb({ admin: true, hasFactor: true }).db} />);
 
@@ -95,7 +105,7 @@ test('goes from password to code to the kitchen page', async () => {
 
   await user.type(screen.getByLabelText('6-digit code'), '123456');
   await user.click(screen.getByRole('button', { name: 'Continue' }));
-  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
+  await user.click(await screen.findByRole('button', { name: 'Company' }));
   expect(await screen.findByRole('heading', { name: 'The kitchen is closed' })).toBeTruthy();
 });
 
@@ -106,7 +116,7 @@ test('a new admin has to set up the authenticator app', async () => {
   expect(await screen.findByText('KEY123')).toBeTruthy();
   await user.type(screen.getByLabelText('6-digit code'), '123456');
   await user.click(screen.getByRole('button', { name: 'Continue' }));
-  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
+  await user.click(await screen.findByRole('button', { name: 'Company' }));
   expect(await screen.findByRole('heading', { name: 'The kitchen is closed' })).toBeTruthy();
 });
 
@@ -118,27 +128,39 @@ test('a customer account is turned away', async () => {
   expect(await screen.findByLabelText('Email')).toBeTruthy();
 });
 
-test('opens the kitchen and saves details', async () => {
+test('opens the kitchen and saves the profile', async () => {
   const user = userEvent.setup();
   const { db, update } = fakeDb({ signedIn: true, admin: true, aal: 'aal2' });
   render(<App db={db} />);
 
-  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
+  await user.click(await screen.findByRole('button', { name: 'Company' }));
   await user.click(await screen.findByRole('button', { name: 'Open kitchen' }));
   expect(await screen.findByRole('heading', { name: 'The kitchen is open' })).toBeTruthy();
   expect(update).toHaveBeenLastCalledWith({ is_open: true });
 
   await user.type(screen.getByLabelText('Phone number for customers'), '98765 43210');
-  await user.click(screen.getByRole('button', { name: 'Save details' }));
-  expect((await screen.findByRole('status')).textContent).toBe('Saved.');
-  expect(update).toHaveBeenLastCalledWith({ name: 'Asha Kitchen', tagline: '', phone: '9876543210', closed_message: '' });
+  await user.click(screen.getByRole('button', { name: 'Save profile' }));
+  expect((await screen.findByRole('status')).textContent).toMatch(/Saved/);
+  expect(update).toHaveBeenLastCalledWith({
+    name: 'Asha Kitchen', tagline: '', address: '', phone: '9876543210', hours_text: '', logo_path: null,
+  });
 });
 
 test('says so when a change was not saved', async () => {
   const user = userEvent.setup();
   render(<App db={fakeDb({ signedIn: true, admin: true, aal: 'aal2', saveFails: true }).db} />);
-  await user.click(await screen.findByRole('button', { name: 'Kitchen' }));
+  await user.click(await screen.findByRole('button', { name: 'Company' }));
   await user.click(await screen.findByRole('button', { name: 'Open kitchen' }));
-  expect((await screen.findByRole('alert')).textContent).toBe('Not saved. Try again.');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/Not saved/);
   expect(screen.getByRole('heading', { name: 'The kitchen is closed' })).toBeTruthy();
+});
+
+test('the team page lists members and lets the owner add one', async () => {
+  const user = userEvent.setup();
+  render(<App db={fakeDb({ signedIn: true, admin: true, aal: 'aal2' }).db} />);
+  await user.click(await screen.findByRole('button', { name: 'Users' }));
+  expect(await screen.findByText('cook@example.com')).toBeTruthy();
+  expect(screen.getByText('Cook')).toBeTruthy();
+  // The owner sees the invite form.
+  expect(screen.getByRole('heading', { name: 'Add a team member' })).toBeTruthy();
 });

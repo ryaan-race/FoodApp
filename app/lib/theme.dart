@@ -96,7 +96,8 @@ ThemeData appTheme(Brightness brightness) {
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(color: states.contains(WidgetState.selected) ? Brand.orange : colors.onSurfaceVariant),
+        (states) =>
+            IconThemeData(color: states.contains(WidgetState.selected) ? Brand.orange : colors.onSurfaceVariant),
       ),
     ),
     appBarTheme: AppBarTheme(

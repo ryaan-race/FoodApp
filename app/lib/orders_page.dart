@@ -44,7 +44,10 @@ class OrdersPage extends ConsumerWidget {
     if (!Config.isConnected) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [header, const Expanded(child: _Empty('Orders appear once a kitchen is connected.'))],
+        children: [
+          header,
+          const Expanded(child: _Empty('Orders appear once a kitchen is connected.')),
+        ],
       );
     }
     final orders = ref.watch(ordersProvider);
@@ -111,7 +114,10 @@ class _TrackingCard extends StatelessWidget {
                     style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 2),
-                  Text('Order #${order.code} · ₹${rupees(order.totalPaise)}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(
+                    'Order #${order.code} · ₹${rupees(order.totalPaise)}',
+                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
                 ],
               ),
             ),
@@ -156,9 +162,15 @@ class _StepRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: markColor,
                   shape: BoxShape.circle,
-                  boxShadow: current ? [BoxShadow(color: Brand.orange.withValues(alpha: 0.25), blurRadius: 0, spreadRadius: 4)] : null,
+                  boxShadow: current
+                      ? [BoxShadow(color: Brand.orange.withValues(alpha: 0.25), blurRadius: 0, spreadRadius: 4)]
+                      : null,
                 ),
-                child: Icon(done ? Icons.check : (current ? Icons.circle : Icons.circle_outlined), size: done ? 13 : 8, color: active ? Colors.white : colors.outline),
+                child: Icon(
+                  done ? Icons.check : (current ? Icons.circle : Icons.circle_outlined),
+                  size: done ? 13 : 8,
+                  color: active ? Colors.white : colors.outline,
+                ),
               ),
               if (!last)
                 Expanded(child: Container(width: 2, color: done ? Brand.green : colors.surfaceContainerHighest)),
@@ -167,7 +179,13 @@ class _StepRow extends StatelessWidget {
           const SizedBox(width: 12),
           Padding(
             padding: EdgeInsets.only(bottom: last ? 0 : 16, top: 1),
-            child: Text(label, style: TextStyle(fontWeight: current ? FontWeight.w800 : FontWeight.w500, color: active ? colors.onSurface : colors.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontWeight: current ? FontWeight.w800 : FontWeight.w500,
+                color: active ? colors.onSurface : colors.onSurfaceVariant,
+              ),
+            ),
           ),
         ],
       ),
@@ -204,7 +222,10 @@ class _PastTile extends ConsumerWidget {
             children: [
               CircleAvatar(
                 backgroundColor: cancelledOrRejected ? theme.colorScheme.surfaceContainerHighest : Brand.greenSoft,
-                child: Icon(cancelledOrRejected ? Icons.history : Icons.check, color: cancelledOrRejected ? theme.colorScheme.outline : Brand.greenDark),
+                child: Icon(
+                  cancelledOrRejected ? Icons.history : Icons.check,
+                  color: cancelledOrRejected ? theme.colorScheme.outline : Brand.greenDark,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -213,14 +234,20 @@ class _PastTile extends ConsumerWidget {
                   children: [
                     Text('#${order.code} · ₹${rupees(order.totalPaise)}', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text('${_date(order.createdAt)} · ${statusLabel(order.status)}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      '${_date(order.createdAt)} · ${statusLabel(order.status)}',
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
                   ],
                 ),
               ),
               if (!cancelledOrRejected)
                 TextButton(
                   onPressed: () => _reorder(context, ref),
-                  style: TextButton.styleFrom(foregroundColor: Brand.orange, textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Brand.orange,
+                    textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   child: const Text('REORDER'),
                 ),
             ],
@@ -248,13 +275,17 @@ class _PastTile extends ConsumerWidget {
       }
     }
     if (added > 0) ref.read(tabProvider.notifier).go(Tabs.cart);
-    messenger.showSnackBar(SnackBar(
-      content: Text(added == 0
-          ? 'Those dishes are not on the menu right now.'
-          : missing == 0
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 0
+              ? 'Those dishes are not on the menu right now.'
+              : missing == 0
               ? 'Added to your cart.'
-              : 'Added $added item(s). $missing are unavailable now.'),
-    ));
+              : 'Added $added item(s). $missing are unavailable now.',
+        ),
+      ),
+    );
   }
 
   String _date(DateTime d) {
@@ -275,7 +306,10 @@ class OrderDetailPage extends ConsumerWidget {
     final theme = Theme.of(context);
 
     if (order == null) {
-      return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
 
     final over = order.status == OrderStatus.rejected || order.status == OrderStatus.cancelled;
@@ -295,16 +329,23 @@ class OrderDetailPage extends ConsumerWidget {
               clipBehavior: Clip.antiAlias,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Builder(builder: (context) {
-                  final steps = _stepsFor(order);
-                  final reached = steps.lastIndexWhere((s) => s.$1.index <= order.status.index);
-                  return Column(
-                    children: [
-                      for (var i = 0; i < steps.length; i++)
-                        _StepRow(label: steps[i].$2, done: i < reached, current: i == reached, last: i == steps.length - 1),
-                    ],
-                  );
-                }),
+                child: Builder(
+                  builder: (context) {
+                    final steps = _stepsFor(order);
+                    final reached = steps.lastIndexWhere((s) => s.$1.index <= order.status.index);
+                    return Column(
+                      children: [
+                        for (var i = 0; i < steps.length; i++)
+                          _StepRow(
+                            label: steps[i].$2,
+                            done: i < reached,
+                            current: i == reached,
+                            last: i == steps.length - 1,
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           const SizedBox(height: 16),
@@ -313,27 +354,42 @@ class OrderDetailPage extends ConsumerWidget {
               color: Brand.orangeSoft,
               child: const ListTile(
                 leading: Icon(Icons.qr_code_2, color: Brand.orangeDark),
-                title: Text('Pay by UPI', style: TextStyle(color: Brand.orangeDark, fontWeight: FontWeight.w700)),
-                subtitle: Text('Pay the kitchen by UPI. They will mark it received.', style: TextStyle(color: Brand.orangeDark)),
+                title: Text(
+                  'Pay by UPI',
+                  style: TextStyle(color: Brand.orangeDark, fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  'Pay the kitchen by UPI. They will mark it received.',
+                  style: TextStyle(color: Brand.orangeDark),
+                ),
               ),
             ),
           Text('Items', style: theme.textTheme.titleMedium),
           lines.when(
-            loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+            loading: () => const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            ),
             error: (_, _) => const Text('Could not load the items.'),
             data: (items) => Column(
               children: [
                 for (final line in items)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(children: [Expanded(child: Text('${line.quantity} × ${line.name}')), Text('₹${rupees(line.linePaise)}')]),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text('${line.quantity} × ${line.name}')),
+                        Text('₹${rupees(line.linePaise)}'),
+                      ],
+                    ),
                   ),
               ],
             ),
           ),
           const Divider(),
           _Row('Items', '₹${rupees(order.itemsPaise)}'),
-          if (order.isDelivery) _Row('Delivery', order.deliveryFeePaise == 0 ? 'Free' : '₹${rupees(order.deliveryFeePaise)}'),
+          if (order.isDelivery)
+            _Row('Delivery', order.deliveryFeePaise == 0 ? 'Free' : '₹${rupees(order.deliveryFeePaise)}'),
           _Row('Total', '₹${rupees(order.totalPaise)}', strong: true),
           _Row('Payment', order.paymentMethod == 'cash' ? 'Cash' : 'UPI', badge: order.isPaid ? 'Paid' : 'Pending'),
           if (order.address != null) ...[
@@ -346,7 +402,11 @@ class OrderDetailPage extends ConsumerWidget {
           if (order.status == OrderStatus.placed)
             OutlinedButton(
               onPressed: () => _cancel(context, ref),
-              style: OutlinedButton.styleFrom(foregroundColor: Brand.nonVeg, side: const BorderSide(color: Color(0xFFF0C9C0)), minimumSize: const Size.fromHeight(50)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Brand.nonVeg,
+                side: const BorderSide(color: Color(0xFFF0C9C0)),
+                minimumSize: const Size.fromHeight(50),
+              ),
               child: const Text('Cancel order'),
             ),
         ],
@@ -370,7 +430,8 @@ class OrderDetailPage extends ConsumerWidget {
       await ref.read(orderServiceProvider).cancel(orderId);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not cancel. The kitchen may have started it.')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Could not cancel. The kitchen may have started it.')));
       }
     }
   }
@@ -420,7 +481,11 @@ class _Empty extends StatelessWidget {
           children: [
             Icon(Icons.receipt_long_outlined, size: 56, color: Theme.of(context).colorScheme.outlineVariant),
             const SizedBox(height: 14),
-            Text(text, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),

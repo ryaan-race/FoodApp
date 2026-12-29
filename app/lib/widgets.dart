@@ -100,7 +100,15 @@ LinearGradient foodGradient(String key) {
 
 /// A dish photo with a graceful gradient placeholder when there is none.
 class DishThumb extends StatelessWidget {
-  const DishThumb({super.key, required this.url, required this.gradientKey, this.size = 104, this.width, this.height, this.radius = 16});
+  const DishThumb({
+    super.key,
+    required this.url,
+    required this.gradientKey,
+    this.size = 104,
+    this.width,
+    this.height,
+    this.radius = 16,
+  });
 
   final String? url;
   final String gradientKey;

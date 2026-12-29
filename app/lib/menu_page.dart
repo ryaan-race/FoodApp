@@ -55,7 +55,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           child: _Centered('Test version. The menu will appear once a kitchen is connected.'),
         );
       }
-      return const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()));
+      return const Center(
+        child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()),
+      );
     }
 
     bool keep(Dish d) => !view.vegOnly || d.isVeg;
@@ -89,7 +91,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                     _CategoryChips(
                       categories: menu.categories,
                       selected: view.categoryId,
-                      onSelected: (id) => setState(() => _view = view.copyWith(categoryId: id, clearCategory: id == null)),
+                      onSelected: (id) =>
+                          setState(() => _view = view.copyWith(categoryId: id, clearCategory: id == null)),
                     ),
                     if (view.categoryId == null && specials.isNotEmpty) _Specials(specials),
                     for (final category in shownCategories)
@@ -120,8 +123,12 @@ class _BrandScaffold extends StatelessWidget {
   const _BrandScaffold({required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) =>
-      Column(children: [const _TopBar(kitchen: null), Expanded(child: child)]);
+  Widget build(BuildContext context) => Column(
+    children: [
+      const _TopBar(kitchen: null),
+      Expanded(child: child),
+    ],
+  );
 }
 
 class _TopBar extends ConsumerWidget {
@@ -151,7 +158,15 @@ class _TopBar extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    const Text('ORDER FROM', style: TextStyle(color: Brand.orange, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.5)),
+                    const Text(
+                      'ORDER FROM',
+                      style: TextStyle(
+                        color: Brand.orange,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ],
                 ),
                 Text(
@@ -169,15 +184,33 @@ class _TopBar extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(width: 8, height: 8, decoration: BoxDecoration(color: open ? Brand.green : theme.colorScheme.outline, shape: BoxShape.circle)),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: open ? Brand.green : theme.colorScheme.outline,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                   const SizedBox(width: 5),
-                  Text(open ? 'Open' : 'Closed', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: open ? Brand.greenDark : theme.colorScheme.outline)),
+                  Text(
+                    open ? 'Open' : 'Closed',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: open ? Brand.greenDark : theme.colorScheme.outline,
+                    ),
+                  ),
                 ],
               ),
             ),
           IconButton(
             onPressed: () => ref.read(tabProvider.notifier).go(Tabs.account),
-            icon: const CircleAvatar(radius: 18, backgroundColor: Brand.orangeSoft, child: Icon(Icons.person, color: Brand.orangeDark, size: 20)),
+            icon: const CircleAvatar(
+              radius: 18,
+              backgroundColor: Brand.orangeSoft,
+              child: Icon(Icons.person, color: Brand.orangeDark, size: 20),
+            ),
           ),
         ],
       ),
@@ -233,7 +266,19 @@ class _Hero extends StatelessWidget {
                   Positioned(
                     right: 2,
                     top: -2,
-                    child: Text('🍲', style: TextStyle(fontSize: 56, shadows: [Shadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10, offset: const Offset(0, 6))])),
+                    child: Text(
+                      '🍲',
+                      style: TextStyle(
+                        fontSize: 56,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   Align(
                     alignment: Alignment.bottomLeft,
@@ -243,7 +288,13 @@ class _Hero extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         color: Colors.white,
-                        shadows: [Shadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))],
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -261,7 +312,10 @@ class _Hero extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (kitchen.tagline.isNotEmpty)
-                          Text(kitchen.tagline, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          Text(
+                            kitchen.tagline,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
                         _StatusPill(open: open, closedMessage: kitchen.closedMessage),
                       ],
                     ),
@@ -286,15 +340,26 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: open ? Brand.greenSoft : Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: open ? Brand.greenSoft : Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(open ? Icons.circle : Icons.schedule, size: 9, color: open ? Brand.green : Theme.of(context).colorScheme.outline),
+          Icon(
+            open ? Icons.circle : Icons.schedule,
+            size: 9,
+            color: open ? Brand.green : Theme.of(context).colorScheme.outline,
+          ),
           const SizedBox(width: 6),
           Text(
             open ? 'Open now' : (closedMessage.isNotEmpty ? closedMessage : 'Closed now'),
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: open ? Brand.greenDark : Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+              color: open ? Brand.greenDark : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -311,7 +376,10 @@ class _VegToggle extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('VEG', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Brand.greenDark)),
+        const Text(
+          'VEG',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Brand.greenDark),
+        ),
         const SizedBox(width: 4),
         Switch(
           value: value,
@@ -343,7 +411,11 @@ class _CategoryChips extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(label: const Text('All'), selected: selected == null, onSelected: (_) => onSelected(null)),
+            child: ChoiceChip(
+              label: const Text('All'),
+              selected: selected == null,
+              onSelected: (_) => onSelected(null),
+            ),
           ),
           for (final c in categories)
             Padding(
@@ -420,15 +492,34 @@ class _SpecialCard extends ConsumerWidget {
                     children: [
                       VegMark(isVeg: dish.isVeg, size: 13),
                       const SizedBox(width: 5),
-                      Expanded(child: Text(dish.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))),
+                      Expanded(
+                        child: Text(
+                          dish.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(child: Text('₹${dish.price}', style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      Expanded(
+                        child: Text(
+                          '₹${dish.price}',
+                          style: theme.textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       const SizedBox(width: 6),
-                      _MiniAdd(dish: dish, quantity: quantity, onAdd: () => cart.add(dish), onRemove: () => cart.setQuantity(dish, quantity - 1)),
+                      _MiniAdd(
+                        dish: dish,
+                        quantity: quantity,
+                        onAdd: () => cart.add(dish),
+                        onRemove: () => cart.setQuantity(dish, quantity - 1),
+                      ),
                     ],
                   ),
                 ],
@@ -455,8 +546,15 @@ class _MiniAdd extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(color: Brand.greenSoft, borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFD6E9DF))),
-          child: const Text('ADD', style: TextStyle(color: Brand.greenDark, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.5)),
+          decoration: BoxDecoration(
+            color: Brand.greenSoft,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: const Color(0xFFD6E9DF)),
+          ),
+          child: const Text(
+            'ADD',
+            style: TextStyle(color: Brand.greenDark, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.5),
+          ),
         ),
       );
     }
@@ -464,7 +562,14 @@ class _MiniAdd extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _sq(Icons.remove, onRemove),
-        SizedBox(width: 22, child: Text('$quantity', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800))),
+        SizedBox(
+          width: 22,
+          child: Text(
+            '$quantity',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
         _sq(Icons.add, quantity >= 50 ? null : onAdd),
       ],
     );
@@ -490,10 +595,7 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(title),
-        for (final dish in dishes) DishCard(dish),
-      ],
+      children: [SectionHeader(title), for (final dish in dishes) DishCard(dish)],
     );
   }
 }
@@ -547,7 +649,12 @@ class DishCard extends ConsumerWidget {
                     Text('₹${dish.price}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                     if (dish.description.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(dish.description, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(
+                        dish.description,
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ],
                   ],
                 ),
@@ -566,7 +673,11 @@ class DishCard extends ConsumerWidget {
                           bottom: -12,
                           child: dish.isSoldOut
                               ? const Pill('Sold out', color: Brand.nonVeg, filled: true)
-                              : _AddButton(quantity: quantity, onAdd: () => cart.add(dish), onRemove: () => cart.setQuantity(dish, quantity - 1)),
+                              : _AddButton(
+                                  quantity: quantity,
+                                  onAdd: () => cart.add(dish),
+                                  onRemove: () => cart.setQuantity(dish, quantity - 1),
+                                ),
                         ),
                       ],
                     ),
@@ -609,7 +720,10 @@ class _AddButton extends StatelessWidget {
               border: Border.all(color: const Color(0xFFD6E9DF)),
               boxShadow: shadow,
             ),
-            child: const Text('ADD', style: TextStyle(color: Brand.greenDark, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 1)),
+            child: const Text(
+              'ADD',
+              style: TextStyle(color: Brand.greenDark, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 1),
+            ),
           ),
         ),
       );
@@ -621,7 +735,10 @@ class _AddButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _StepIcon(Icons.remove, onRemove),
-          Text('$quantity', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(
+            '$quantity',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+          ),
           _StepIcon(Icons.add, quantity >= 50 ? null : onAdd),
         ],
       ),
@@ -636,7 +753,10 @@ class _StepIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9), child: Icon(icon, size: 16, color: Colors.white)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+      child: Icon(icon, size: 16, color: Colors.white),
+    ),
   );
 }
 

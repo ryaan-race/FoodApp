@@ -89,7 +89,11 @@ class _Hint extends StatelessWidget {
         children: [
           Icon(Icons.search, size: 44, color: Theme.of(context).colorScheme.outlineVariant),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
         ],
       ),
     ),

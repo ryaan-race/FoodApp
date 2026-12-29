@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccess, type Access } from './access';
-import { KitchenPage } from './KitchenPage';
+import { CompanyPage } from './CompanyPage';
+import { DashboardPage } from './DashboardPage';
 import { MenuPage } from './MenuPage';
 import { OrdersPage } from './OrdersPage';
 import { EnrollForm, SignInForm, VerifyForm } from './SignIn';
+import { UsersPage } from './UsersPage';
 import { Card, ErrorText } from './ui';
 
 export function App({ db }: { db: SupabaseClient | null }) {
@@ -80,25 +82,59 @@ function Gate({ db }: { db: SupabaseClient }) {
   }
 }
 
+type Tab = 'dashboard' | 'orders' | 'menu' | 'company' | 'users';
+
+const TITLES: Record<Tab, [string, string]> = {
+  dashboard: ['Dashboard', 'Your kitchen at a glance'],
+  orders: ['Live Orders', 'Updates in real time'],
+  menu: ['Menu', 'Dishes, categories & photos'],
+  company: ['Company settings', 'Profile, hours, delivery & payments'],
+  users: ['Team & access', 'Who can sign in to the admin console'],
+};
+
 function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onSignOut: () => Promise<void> }) {
-  const [tab, setTab] = useState<'orders' | 'menu' | 'kitchen'>('orders');
+  const [tab, setTab] = useState<Tab>('orders');
+  const [title, subtitle] = TITLES[tab];
+  const navButton = (key: Tab, icon: string, label: string) => (
+    <button className={tab === key ? 'on' : ''} aria-current={tab === key} onClick={() => setTab(key)}>
+      <span className="i" aria-hidden="true">{icon}</span>
+      {label}
+    </button>
+  );
   return (
-    <div className="shell">
-      <header className="topbar">
-        <strong>Kitchen Admin</strong>
-        <nav className="tabs">
-          <button className={tab === 'orders' ? 'tab on' : 'tab'} onClick={() => setTab('orders')}>Orders</button>
-          <button className={tab === 'menu' ? 'tab on' : 'tab'} onClick={() => setTab('menu')}>Menu</button>
-          <button className={tab === 'kitchen' ? 'tab on' : 'tab'} onClick={() => setTab('kitchen')}>Kitchen</button>
+    <div className="admin">
+      <aside className="side">
+        <div className="brand">
+          <span className="logo" aria-hidden="true">🍲</span>
+          <div><b>Kitchen Admin</b><small>Home Kitchen</small></div>
+        </div>
+        <nav className="nav">
+          {navButton('dashboard', '▦', 'Dashboard')}
+          {navButton('orders', '🧾', 'Orders')}
+          {navButton('menu', '🍽️', 'Menu')}
+          <div className="group">Settings</div>
+          {navButton('company', '🏪', 'Company')}
+          {navButton('users', '👥', 'Users')}
         </nav>
-        <span className="muted email">{email}</span>
-        <button className="quiet" onClick={() => void onSignOut()}>Sign out</button>
-      </header>
-      <main>
-        {tab === 'orders' && <OrdersPage db={db} />}
-        {tab === 'menu' && <MenuPage db={db} />}
-        {tab === 'kitchen' && <KitchenPage db={db} />}
-      </main>
+        <div className="me">
+          <span className="av" aria-hidden="true">{(email[0] ?? '?').toUpperCase()}</span>
+          <div className="who"><b>Signed in</b><small>{email}</small></div>
+          <button title="Sign out" aria-label="Sign out" onClick={() => void onSignOut()}>⎋</button>
+        </div>
+      </aside>
+      <div className="main">
+        <header className="appbar">
+          <div className="title"><h1>{title}</h1><p>{subtitle}</p></div>
+          <span className="sp" />
+        </header>
+        <div className="content">
+          {tab === 'dashboard' && <DashboardPage db={db} onGoToOrders={() => setTab('orders')} />}
+          {tab === 'orders' && <OrdersPage db={db} />}
+          {tab === 'menu' && <MenuPage db={db} />}
+          {tab === 'company' && <CompanyPage db={db} />}
+          {tab === 'users' && <UsersPage db={db} email={email} />}
+        </div>
+      </div>
     </div>
   );
 }

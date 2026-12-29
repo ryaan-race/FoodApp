@@ -12,10 +12,10 @@ import {
 import { useOrders, type OrderActions } from './useOrders';
 import { ErrorText } from './ui';
 
-const LANES: { key: Lane; title: string }[] = [
-  { key: 'new', title: 'New' },
-  { key: 'working', title: 'In the kitchen' },
-  { key: 'done', title: 'Finished (last 24h)' },
+const LANES: { key: Lane; title: string; dot: string }[] = [
+  { key: 'new', title: 'New', dot: '#ff5200' },
+  { key: 'working', title: 'In the kitchen', dot: '#f59e0b' },
+  { key: 'done', title: 'Finished (last 24h)', dot: '#1ba672' },
 ];
 
 export function OrdersPage({ db }: { db: SupabaseClient }) {
@@ -57,12 +57,15 @@ export function OrdersPage({ db }: { db: SupabaseClient }) {
           return (
             <section key={lane.key} className="lane">
               <h2>
+                <span className="ldot" style={{ background: lane.dot }} aria-hidden="true" />
                 {lane.title} <span className="muted">{inLane.length}</span>
               </h2>
-              {inLane.length === 0 && <p className="muted">Nothing here.</p>}
-              {inLane.map((order) => (
-                <OrderCard key={order.id} order={order} actions={actions} />
-              ))}
+              <div className="lane-body">
+                {inLane.length === 0 && <p className="empty muted">Nothing here.</p>}
+                {inLane.map((order) => (
+                  <OrderCard key={order.id} order={order} actions={actions} />
+                ))}
+              </div>
             </section>
           );
         })}
