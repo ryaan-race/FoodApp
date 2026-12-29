@@ -115,6 +115,9 @@ function Header(props: {
       <button className="cart-btn" onClick={() => setView('cart')}>
         🛒 Cart{cartCount > 0 && <span className="badge">{cartCount}</span>}
       </button>
+      <a className="admin-link" href="/admin/" title="Kitchen staff login">
+        🔐<span className="admin-label">Admin</span>
+      </a>
     </header>
   );
 }
