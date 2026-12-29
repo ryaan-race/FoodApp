@@ -114,6 +114,7 @@ function Header(props: {
           Account
         </button>
       </nav>
+      <ThemeToggle />
       <button className="cart-btn" onClick={() => setView('cart')}>
         🛒 Cart{cartCount > 0 && <span className="badge">{cartCount}</span>}
       </button>
@@ -121,6 +122,30 @@ function Header(props: {
         🔐<span className="admin-label">Admin</span>
       </a>
     </header>
+  );
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    () => (document.documentElement.dataset.theme as 'light' | 'dark') || 'dark',
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('hk_theme', theme);
+    } catch {
+      // Private mode may block storage; the theme still applies for this visit.
+    }
+  }, [theme]);
+  return (
+    <button
+      className="theme-toggle"
+      onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+      aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+    >
+      {theme === 'dark' ? '☀️' : '🌙'}
+    </button>
   );
 }
 
