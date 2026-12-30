@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Role } from './members';
 
 export type Access =
   | { step: 'signed-out' }
   | { step: 'not-admin'; email: string }
   | { step: 'enroll' }
   | { step: 'verify'; factorId: string }
-  | { step: 'ready'; email: string };
+  | { step: 'ready'; email: string; role: Role };
 
 /**
  * Works out which screen to show. The database enforces the same rules, so
@@ -19,7 +20,7 @@ export async function getAccess(db: SupabaseClient): Promise<Access> {
 
   const { data: admin, error: adminError } = await db
     .from('admin_users')
-    .select('user_id')
+    .select('user_id, role')
     .eq('user_id', user.id)
     .maybeSingle();
   if (adminError) throw adminError;
@@ -28,7 +29,7 @@ export async function getAccess(db: SupabaseClient): Promise<Access> {
 
   const { data: level, error: levelError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (levelError) throw levelError;
-  if (level.currentLevel === 'aal2') return { step: 'ready', email };
+  if (level.currentLevel === 'aal2') return { step: 'ready', email, role: admin.role as Role };
 
   const { data: factors, error: factorError } = await db.auth.mfa.listFactors();
   if (factorError) throw factorError;

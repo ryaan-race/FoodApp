@@ -40,3 +40,14 @@ create table storage.objects (
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
+
+-- pg_net, recording requests instead of sending them.
+create schema net;
+create table net.sent (id bigserial primary key, method text, url text, body jsonb);
+create table net._http_response (id bigint, status_code integer, content text);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{}', timeout_milliseconds integer default 2000) returns bigint language sql as
+  $$ insert into net.sent (method, url, body) values ('POST', url, body) returning id $$;
+create function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}',
+  timeout_milliseconds integer default 2000) returns bigint language sql as
+  $$ insert into net.sent (method, url) values ('GET', url) returning id $$;

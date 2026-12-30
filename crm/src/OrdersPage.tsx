@@ -224,7 +224,7 @@ export function printSlip(order: Order, open: typeof window.open = window.open.b
   td { padding: 2px 0; vertical-align: top; } .r { text-align: right; }
   hr { border: none; border-top: 1px dashed #999; }
   .total { display: flex; justify-content: space-between; font-weight: 700; }
-</style></head><body onload="print()">
+</style></head><body>
   <h1>#${esc(order.code)}</h1>
   <p class="muted">${esc(clockTime(order.created_at))} · ${order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</p>
   <hr />
@@ -240,4 +240,7 @@ export function printSlip(order: Order, open: typeof window.open = window.open.b
   if (!win) return;
   win.document.write(html);
   win.document.close();
+  // Called from here because the site's security rules block scripts inside the slip.
+  win.focus();
+  win.print();
 }

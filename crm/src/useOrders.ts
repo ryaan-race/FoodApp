@@ -1,11 +1,14 @@
-import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { useCallback, useEffect, useState } from 'react';
 import { type Order, type OrderStatus, toOrder } from './orders';
 
 const ORDER_COLUMNS =
   'id, code, status, fulfilment, payment_method, payment_status, customer_name, customer_phone, ' +
   'address, note, items_total_paise, delivery_fee_paise, total_paise, created_at, ' +
   'items:order_items (id, name, quantity, unit_price_paise, line_total_paise)';
+
+/** Gives every subscription its own name: two with the same name crash the page. */
+let channelCount = 0;
 
 type State =
   | { status: 'loading' }
@@ -19,7 +22,6 @@ type State =
  */
 export function useOrders(db: SupabaseClient) {
   const [state, setState] = useState<State>({ status: 'loading' });
-  const channel = useRef<RealtimeChannel | null>(null);
 
   const load = useCallback(async () => {
     const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -29,7 +31,8 @@ export function useOrders(db: SupabaseClient) {
       .or(`status.not.in.(delivered,rejected,cancelled),created_at.gte.${dayAgo}`)
       .order('created_at', { ascending: false });
     if (error) {
-      setState({ status: 'error' });
+      // Keep showing the orders we have if a background refresh fails.
+      setState((now) => (now.status === 'ready' ? now : { status: 'error' }));
       return;
     }
     setState({ status: 'ready', orders: (data as unknown as Parameters<typeof toOrder>[0][]).map(toOrder) });
@@ -38,12 +41,21 @@ export function useOrders(db: SupabaseClient) {
   useEffect(() => {
     void load();
     const live = db
-      .channel('orders-admin')
+      .channel(`orders-admin-${++channelCount}`)
+      // An order's dishes are saved in the same step as the order, so watching orders is enough.
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => void load())
       .subscribe();
-    channel.current = live;
-    return () => void db.removeChannel(live);
+    // A safety net for a dropped live connection: a missed order is a lost customer.
+    const timer = setInterval(() => void load(), 60_000);
+    const onShow = () => {
+      if (!document.hidden) void load();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onShow);
+      void db.removeChannel(live);
+    };
   }, [db, load]);
 
   return { state, reload: load, actions: orderActions(db, load) };
@@ -63,7 +75,7 @@ function orderActions(db: SupabaseClient, reload: () => Promise<void>) {
     setStatus: (id: string, to: OrderStatus) =>
       run(db.rpc('set_order_status', { order_id: id, new_status: to })),
     reject: (id: string) => run(db.rpc('set_order_status', { order_id: id, new_status: 'rejected' })),
-    cancel: (id: string) => run(db.rpc('cancel_order', { order_id: id })),
+    cancel: (id: string) => run(db.rpc('set_order_status', { order_id: id, new_status: 'cancelled' })),
     markPaid: (id: string, paid: boolean) => run(db.rpc('mark_order_paid', { order_id: id, paid })),
   };
 }

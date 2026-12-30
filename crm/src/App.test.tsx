@@ -6,7 +6,7 @@ import { App } from './App';
 
 afterEach(cleanup);
 
-type Options = { signedIn?: boolean; admin?: boolean; aal?: 'aal1' | 'aal2'; hasFactor?: boolean; saveFails?: boolean };
+type Options = { signedIn?: boolean; admin?: boolean; role?: string; aal?: 'aal1' | 'aal2'; hasFactor?: boolean; saveFails?: boolean };
 
 const settings = {
   name: 'Asha Kitchen', tagline: '', address: '', phone: null, hours_text: '', logo_path: null,
@@ -62,7 +62,7 @@ function fakeDb(options: Options) {
     from: (table: string) => ({
       select: () => {
         if (table === 'admin_users')
-          return { eq: () => ({ maybeSingle: async () => ({ data: state.admin ? { user_id: 'u1' } : null, error: null }) }) };
+          return { eq: () => ({ maybeSingle: async () => ({ data: state.admin ? { user_id: 'u1', role: state.role ?? 'owner' } : null, error: null }) }) };
         if (table === 'categories' || table === 'dishes')
           return Promise.resolve({ data: [], error: null });
         if (table === 'orders')
@@ -71,7 +71,11 @@ function fakeDb(options: Options) {
       },
       update,
     }),
-    rpc: async (name: string) => (name === 'admin_members' ? { data: MEMBERS, error: null } : { error: null }),
+    rpc: (name: string) => {
+      const answer = name === 'admin_members' ? { data: MEMBERS, error: null } : { data: null, error: null };
+      const alerts = { data: { connected: false, chat_name: null, last_failed: false }, error: null };
+      return Object.assign(Promise.resolve(answer), { single: async () => alerts });
+    },
     channel: () => {
       const ch = { on: () => ch, subscribe: () => ch };
       return ch;
@@ -163,4 +167,23 @@ test('the team page lists members and lets the owner add one', async () => {
   expect(screen.getByText('Cook')).toBeTruthy();
   // The owner sees the invite form.
   expect(screen.getByRole('heading', { name: 'Add a team member' })).toBeTruthy();
+});
+
+test('kitchen staff see orders and nothing else', async () => {
+  render(<App db={fakeDb({ signedIn: true, admin: true, role: 'staff', aal: 'aal2' }).db} />);
+  expect(await screen.findByRole('button', { name: 'Orders' })).toBeTruthy();
+  for (const name of ['Dashboard', 'Menu', 'Company', 'Users']) expect(screen.queryByRole('button', { name })).toBeNull();
+});
+
+test('only the Super Admin sees alerts and backup', async () => {
+  const user = userEvent.setup();
+  render(<App db={fakeDb({ signedIn: true, admin: true, role: 'admin', aal: 'aal2' }).db} />);
+  await user.click(await screen.findByRole('button', { name: 'Company' }));
+  await screen.findByRole('heading', { name: 'The kitchen is closed' });
+  expect(screen.queryByRole('heading', { name: /Backup/ })).toBeNull();
+  cleanup();
+  render(<App db={fakeDb({ signedIn: true, admin: true, aal: 'aal2' }).db} />);
+  await user.click(await screen.findByRole('button', { name: 'Company' }));
+  expect(await screen.findByRole('heading', { name: /Backup/ })).toBeTruthy();
+  expect(await screen.findByLabelText('Bot token')).toBeTruthy();
 });

@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AlertsCard } from './AlertsCard';
+import { BackupCard } from './BackupCard';
 import { photoUrl, rupees, toPaise, uploadPhoto } from './menu';
 import { ErrorText } from './ui';
 
@@ -24,7 +26,7 @@ const COLUMNS =
   'name, tagline, address, phone, hours_text, logo_path, is_open, closed_message, ' +
   'offers_delivery, offers_pickup, min_order_paise, delivery_fee_paise, free_delivery_above_paise, upi_id';
 
-export function CompanyPage({ db }: { db: SupabaseClient }) {
+export function CompanyPage({ db, owner }: { db: SupabaseClient; owner: boolean }) {
   const [saved, setSaved] = useState<Settings | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -65,6 +67,8 @@ export function CompanyPage({ db }: { db: SupabaseClient }) {
       <StatusCard initial={saved} save={save} />
       <DeliveryCard initial={saved} save={save} />
       <PaymentsCard initial={saved} save={save} />
+      {owner && <AlertsCard db={db} />}
+      {owner && <BackupCard db={db} />}
     </div>
   );
 }

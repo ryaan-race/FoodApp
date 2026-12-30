@@ -6,6 +6,7 @@ import { DashboardPage } from './DashboardPage';
 import { MenuPage } from './MenuPage';
 import { OrdersPage } from './OrdersPage';
 import { EnrollForm, SignInForm, VerifyForm } from './SignIn';
+import type { Role } from './members';
 import { UsersPage } from './UsersPage';
 import { Card, ErrorText } from './ui';
 
@@ -78,7 +79,7 @@ function Gate({ db }: { db: SupabaseClient }) {
     case 'verify':
       return <VerifyForm db={db} factorId={access.factorId} onDone={refresh} onSignOut={signOut} />;
     case 'ready':
-      return <Home db={db} email={access.email} onSignOut={signOut} />;
+      return <Home db={db} email={access.email} role={access.role} onSignOut={signOut} />;
   }
 }
 
@@ -92,7 +93,9 @@ const TITLES: Record<Tab, [string, string]> = {
   users: ['Team & access', 'Who can sign in to the admin console'],
 };
 
-function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onSignOut: () => Promise<void> }) {
+function Home({ db, email, role, onSignOut }: { db: SupabaseClient; email: string; role: Role; onSignOut: () => Promise<void> }) {
+  // The database refuses everything but orders for staff; this only tidies the screen.
+  const manager = role !== 'staff';
   const [tab, setTab] = useState<Tab>('orders');
   const [title, subtitle] = TITLES[tab];
   const navButton = (key: Tab, icon: string, label: string) => (
@@ -109,12 +112,16 @@ function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onS
           <div><b>Kitchen Admin</b><small>Home Kitchen</small></div>
         </div>
         <nav className="nav">
-          {navButton('dashboard', '▦', 'Dashboard')}
+          {manager && navButton('dashboard', '▦', 'Dashboard')}
           {navButton('orders', '🧾', 'Orders')}
-          {navButton('menu', '🍽️', 'Menu')}
-          <div className="group">Settings</div>
-          {navButton('company', '🏪', 'Company')}
-          {navButton('users', '👥', 'Users')}
+          {manager && (
+            <>
+              {navButton('menu', '🍽️', 'Menu')}
+              <div className="group">Settings</div>
+              {navButton('company', '🏪', 'Company')}
+              {navButton('users', '👥', 'Users')}
+            </>
+          )}
         </nav>
         <a className="view-shop" href="/" title="Open the customer shop in this tab">
           🛍️ View shop
@@ -134,7 +141,7 @@ function Home({ db, email, onSignOut }: { db: SupabaseClient; email: string; onS
           {tab === 'dashboard' && <DashboardPage db={db} onGoToOrders={() => setTab('orders')} />}
           {tab === 'orders' && <OrdersPage db={db} />}
           {tab === 'menu' && <MenuPage db={db} />}
-          {tab === 'company' && <CompanyPage db={db} />}
+          {tab === 'company' && <CompanyPage db={db} owner={role === 'owner'} />}
           {tab === 'users' && <UsersPage db={db} email={email} />}
         </div>
       </div>

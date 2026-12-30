@@ -104,8 +104,14 @@ export function useMyOrders(db: SupabaseClient | null, session: Session | null):
       .channel('orders-web')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load())
       .subscribe();
+    // Phones pause a page in the background, so catch up when it is looked at again.
+    const onShow = () => {
+      if (!document.hidden) void load();
+    };
+    document.addEventListener('visibilitychange', onShow);
     return () => {
       alive = false;
+      document.removeEventListener('visibilitychange', onShow);
       void db.removeChannel(live);
     };
   }, [db, userId]);

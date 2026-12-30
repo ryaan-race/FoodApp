@@ -32,7 +32,8 @@ function fakeDb(orders: Row[]) {
       const row = byId(params['order_id'] as string);
       if (row) {
         if (name === 'set_order_status') row.status = params['new_status'] as Order['status'];
-        if (name === 'cancel_order') row.status = 'cancelled';
+        // Like the server: cancel_order is for customers, while the order is new.
+        if (name === 'cancel_order') return resolved({ error: { message: 'This order can no longer be cancelled.' } });
         if (name === 'mark_order_paid') row.payment_status = params['paid'] ? 'paid' : 'pending';
       }
       return resolved({ error: null });
@@ -89,11 +90,20 @@ test('rejecting an order removes it from the new lane', async () => {
 
 test('the kitchen slip is written to a print window', () => {
   const doc = { write: vi.fn(), close: vi.fn() };
-  const win = { document: doc } as unknown as Window;
+  const print = vi.fn();
+  const win = { document: doc, focus: vi.fn(), print } as unknown as Window;
   printSlip(order({ note: 'No onion' }), () => win);
   const html = doc.write.mock.calls[0]![0] as string;
   expect(html).toContain('#1227-0001');
   expect(html).toContain('Veg Thali');
   expect(html).toContain('No onion');
   expect(html).toContain('₹270');
+  expect(print).toHaveBeenCalledOnce();
+});
+
+test('the kitchen can cancel an order it already accepted', async () => {
+  const { db, rows } = fakeDb([order({ status: 'preparing' })]);
+  render(<OrdersPage db={db} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  expect(rows[0]!.status).toBe('cancelled');
 });

@@ -248,3 +248,10 @@ input:focus, textarea:focus { outline: none; border-color: var(--orange); }
   .dish-list { grid-template-columns: repeat(2, 1fr); column-gap: 44px; }
   .dish:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 }
+
+/* Order updates */
+.order-toast { position: fixed; z-index: 60; top: 74px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--green); box-shadow: 0 8px 28px rgb(0 0 0 / 0.28); }
+.order-toast span { flex: 1; }
+.order-toast button { border: 0; background: none; color: var(--muted); padding: 4px 8px; }
+.notify { width: 100%; margin-bottom: 14px; }
+.notify-note { margin-bottom: 14px; font-size: 13px; }

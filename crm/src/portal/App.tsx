@@ -18,6 +18,7 @@ import {
   type Order,
   type OrderLine,
 } from './data';
+import { NotifyButton, OrderNotices } from './notices';
 import { useKitchen, useMenu, useMyOrders, useSession, type Menu } from './hooks';
 
 type View = 'menu' | 'cart' | 'orders' | 'account';
@@ -61,6 +62,7 @@ function Shell({ db }: { db: SupabaseClient }) {
   return (
     <div className="app">
       <Header kitchen={kitchen} logoUrl={logoUrl} view={view} setView={setView} cartCount={cart.count} liveOrders={liveCount} />
+      <OrderNotices key={session?.user.id ?? 'guest'} orders={orders} />
       <main className="wrap">
         {view === 'menu' && <MenuView db={db} kitchen={kitchen} logoUrl={logoUrl} menu={menu} onGoCart={() => setView('cart')} />}
         {view === 'cart' && (
@@ -599,6 +601,7 @@ function OrdersView(props: { db: SupabaseClient; session: Session | null; orders
   return (
     <div className="orders-view">
       <h1>Your orders</h1>
+      {live.length > 0 && <NotifyButton />}
       {live.map((o) => (
         <TrackCard key={o.id} db={db} order={o} />
       ))}
