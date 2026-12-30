@@ -86,14 +86,16 @@ export function useKitchen(db: SupabaseClient | null): Kitchen | null {
 /** The signed-in customer's own orders, newest first, kept live. */
 export function useMyOrders(db: SupabaseClient | null, session: Session | null): Order[] {
   const [orders, setOrders] = useState<Order[]>([]);
+  const userId = session?.user.id;
   useEffect(() => {
-    if (!db || !session) {
+    if (!db || !userId) {
       setOrders([]);
       return;
     }
     let alive = true;
+    // An admin may read every order, so ask only for this person's own.
     const load = async () => {
-      const { data, error } = await db.from('orders').select(ORDER_COLUMNS).order('created_at', { ascending: false });
+      const { data, error } = await db.from('orders').select(ORDER_COLUMNS).eq('customer_id', userId).order('created_at', { ascending: false });
       if (!alive || error || !data) return;
       setOrders(data as unknown as Order[]);
     };
@@ -106,6 +108,6 @@ export function useMyOrders(db: SupabaseClient | null, session: Session | null):
       alive = false;
       void db.removeChannel(live);
     };
-  }, [db, session]);
+  }, [db, userId]);
   return orders;
 }

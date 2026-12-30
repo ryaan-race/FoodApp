@@ -74,7 +74,7 @@ function Shell({ db }: { db: SupabaseClient }) {
             onPlaced={() => setView('orders')}
           />
         )}
-        {view === 'orders' && <OrdersView db={db} session={session} onBrowse={() => setView('menu')} onSignIn={() => setView('account')} />}
+        {view === 'orders' && <OrdersView db={db} session={session} orders={orders} onBrowse={() => setView('menu')} onSignIn={() => setView('account')} />}
         {view === 'account' && <AccountView db={db} session={session} />}
       </main>
       <BottomNav view={view} setView={setView} cartCount={cart.count} />
@@ -449,16 +449,17 @@ function CartView(props: {
   async function place() {
     setError(null);
     if (!name.trim()) return setError('Please enter your name.');
-    if (phone.trim().length < 7) return setError('Please enter a phone number.');
+    const phoneDigits = phone.replace(/[\s-]/g, '');
+    if (!/^\+?[0-9]{10,15}$/.test(phoneDigits)) return setError('Please enter a phone number with at least 10 digits.');
     if (delivery && address.trim().length < 6) return setError('Please enter a delivery address.');
     setBusy(true);
     try {
       await placeOrder(db, {
         items: lines.map((l) => ({ dish_id: l.dish.id, quantity: l.q })),
         delivery,
-        paymentMethod: payment,
+        paymentMethod: kitchen?.upi_id ? payment : 'cash',
         name: name.trim(),
-        phone: phone.trim(),
+        phone: phoneDigits,
         address: delivery ? address.trim() : null,
         note: note.trim(),
       });
@@ -561,9 +562,11 @@ function CartView(props: {
             <button className={`pay ${payment === 'cash' ? 'on' : ''}`} onClick={() => setPayment('cash')}>
               💵 Cash
             </button>
-            <button className={`pay ${payment === 'upi' ? 'on' : ''}`} onClick={() => setPayment('upi')}>
-              📲 UPI
-            </button>
+            {kitchen?.upi_id && (
+              <button className={`pay ${payment === 'upi' ? 'on' : ''}`} onClick={() => setPayment('upi')}>
+                📲 UPI
+              </button>
+            )}
           </div>
           {payment === 'upi' && kitchen?.upi_id && (
             <p className="muted">Pay to UPI: <b>{kitchen.upi_id}</b></p>
@@ -580,9 +583,8 @@ function CartView(props: {
 }
 
 // ---------- Orders ----------
-function OrdersView(props: { db: SupabaseClient; session: Session | null; onBrowse: () => void; onSignIn: () => void }) {
-  const { db, session } = props;
-  const orders = useMyOrders(db, session);
+function OrdersView(props: { db: SupabaseClient; session: Session | null; orders: Order[]; onBrowse: () => void; onSignIn: () => void }) {
+  const { db, session, orders } = props;
 
   if (!session) {
     return <Empty icon="🧾" text="Sign in to see your orders." action={{ label: 'Go to account', onClick: props.onSignIn }} />;
@@ -611,7 +613,7 @@ function OrdersView(props: { db: SupabaseClient; session: Session | null; onBrow
 function TrackCard({ db, order }: { db: SupabaseClient; order: Order }) {
   const steps = trackSteps(order);
   const [busy, setBusy] = useState(false);
-  const canCancel = order.status === 'placed' || order.status === 'accepted';
+  const canCancel = order.status === 'placed'; // The server refuses once the kitchen has accepted.
 
   async function cancel() {
     setBusy(true);
