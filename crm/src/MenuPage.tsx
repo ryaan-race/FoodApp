@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useState, type FormEvent } from 'react';
 import { DishEditor } from './DishEditor';
+import { DishImage, Switch, VegMark } from './shared/ui';
 import { photoUrl, rupees, type Category, type Dish, type DishInput } from './menu';
 import { useMenu, type MenuActions } from './useMenu';
 import { ErrorText } from './ui';
@@ -21,7 +22,9 @@ export function MenuPage({ db }: { db: SupabaseClient }) {
   const { categories, dishes } = state.menu;
   return (
     <div className="menu">
-      <AddCategory categories={categories} actions={actions} />
+      <p className="menu-lead">
+        <b>What can you cook right now?</b> <span className="muted">Switch a dish off when it runs out.</span>
+      </p>
       {categories.length === 0 && <p className="muted">Add a category, such as Thali or Snacks, to begin.</p>}
       {categories.map((category) => (
         <CategoryBlock
@@ -33,6 +36,7 @@ export function MenuPage({ db }: { db: SupabaseClient }) {
           actions={actions}
         />
       ))}
+      <AddCategory categories={categories} actions={actions} />
     </div>
   );
 }
@@ -88,7 +92,7 @@ function CategoryBlock({
   };
 
   return (
-    <section className={`panel category ${category.is_hidden ? 'hidden-cat' : ''}`}>
+    <section className={`category ${category.is_hidden ? 'hidden-cat' : ''}`}>
       <header className="category-head">
         {renaming ? (
           <form className="cat-rename" onSubmit={submitRename}>
@@ -110,15 +114,15 @@ function CategoryBlock({
             <h2>{category.name}</h2>
             {category.is_hidden && <span className="tag">Hidden</span>}
             <div className="spacer" />
-            <button className="quiet" onClick={() => { setDraft(category.name); setRenaming(true); }}>
+            <button className="quiet small" onClick={() => { setDraft(category.name); setRenaming(true); }}>
               Rename
             </button>
-            <button className="quiet" onClick={() => void actions.setCategoryHidden(category.id, !category.is_hidden)}>
+            <button className="quiet small" onClick={() => void actions.setCategoryHidden(category.id, !category.is_hidden)}>
               {category.is_hidden ? 'Show' : 'Hide'}
             </button>
             {dishes.length === 0 && (
               <button
-                className="quiet danger"
+                className="danger small"
                 onClick={() => {
                   if (confirm(`Delete the empty category "${category.name}"?`)) void actions.deleteCategory(category.id);
                 }}
@@ -130,6 +134,7 @@ function CategoryBlock({
         )}
       </header>
 
+      <div className="tiles">
       {dishes.map((dish, index) => (
         <DishRow
           key={dish.id}
@@ -142,8 +147,10 @@ function CategoryBlock({
           onEdit={() => setEditing(dish)}
         />
       ))}
-
-      <button className="add-dish" onClick={() => setEditing('new')}>+ Add dish to {category.name}</button>
+        <button className="add-dish" onClick={() => setEditing('new')}>
+          Add a dish to {category.name}
+        </button>
+      </div>
 
       {editing && (
         <DishEditor
@@ -152,6 +159,7 @@ function CategoryBlock({
           dish={editing === 'new' ? null : editing}
           defaultCategoryId={category.id}
           onSave={save(editing === 'new' ? null : editing)}
+          onDelete={editing === 'new' ? undefined : () => actions.deleteDish(editing.id)}
           onClose={() => setEditing(null)}
         />
       )}
@@ -176,36 +184,33 @@ function DishRow({
   siblings: Dish[];
   onEdit: () => void;
 }) {
-  const photo = photoUrl(db, dish.photo_path);
+  const onSale = !dish.is_sold_out;
   return (
-    <div className={`dish ${dish.is_hidden ? 'dish-hidden' : ''}`}>
-      <div className="thumb" aria-hidden="true">
-        {photo ? <img src={photo} alt="" /> : <span className={dish.is_veg ? 'veg' : 'nonveg'} />}
-      </div>
-      <div className="dish-text">
-        <div className="dish-name">
-          <span className={dish.is_veg ? 'dot veg' : 'dot nonveg'} aria-label={dish.is_veg ? 'Vegetarian' : 'Non-vegetarian'} />
+    <article className={`panel tile ${onSale ? '' : 'out'} ${dish.is_hidden ? 'dish-hidden' : ''}`} aria-label={dish.name}>
+      <DishImage name={dish.name} isVeg={dish.is_veg} photo={photoUrl(db, dish.photo_path)} />
+      <div className="tile-text">
+        <h3>
+          <VegMark veg={dish.is_veg} />
           {dish.name}
-          {dish.is_special && <span className="tag special">Special</span>}
-          {dish.is_sold_out && <span className="tag">Sold out</span>}
+        </h3>
+        <p>
+          <b>₹{rupees(dish.price_paise)}</b>
+          {dish.is_special && <span className="tag">Special</span>}
           {dish.is_hidden && <span className="tag">Hidden</span>}
-        </div>
-        <div className="muted">₹{rupees(dish.price_paise)}</div>
+        </p>
       </div>
-      <div className="dish-buttons">
-        <button
-          className={dish.is_sold_out ? 'quiet' : 'quiet strong'}
-          onClick={() => void actions.updateDish(dish.id, { is_sold_out: !dish.is_sold_out })}
-        >
-          {dish.is_sold_out ? 'Back in stock' : 'Sold out'}
-        </button>
-        <button className="icon" aria-label="Move up" disabled={first} onClick={() => void actions.moveDish(siblings, dish.id, -1)}>↑</button>
-        <button className="icon" aria-label="Move down" disabled={last} onClick={() => void actions.moveDish(siblings, dish.id, 1)}>↓</button>
-        <button className="quiet" onClick={() => void actions.updateDish(dish.id, { is_hidden: !dish.is_hidden })}>
+      <div className="tile-sale">
+        <span className={onSale ? 'paid' : 'unpaid'}>{onSale ? 'On sale' : 'Sold out'}</span>
+        <Switch on={onSale} label={`${dish.name} on sale`} onChange={(on) => void actions.updateDish(dish.id, { is_sold_out: !on })} />
+      </div>
+      <div className="tile-acts">
+        <button className="quiet small" onClick={onEdit}>Edit</button>
+        <button className="quiet small" onClick={() => void actions.updateDish(dish.id, { is_hidden: !dish.is_hidden })}>
           {dish.is_hidden ? 'Show' : 'Hide'}
         </button>
-        <button className="quiet" onClick={onEdit}>Edit</button>
+        <button className="quiet small icon" aria-label="Move up" disabled={first} onClick={() => void actions.moveDish(siblings, dish.id, -1)}>←</button>
+        <button className="quiet small icon" aria-label="Move down" disabled={last} onClick={() => void actions.moveDish(siblings, dish.id, 1)}>→</button>
       </div>
-    </div>
+    </article>
   );
 }

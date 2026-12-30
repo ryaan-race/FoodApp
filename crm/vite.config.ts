@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   build: {
+    // The site's security rules allow fonts as files, not inlined in the CSS.
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         // Customer ordering site at /, admin console at /admin/.

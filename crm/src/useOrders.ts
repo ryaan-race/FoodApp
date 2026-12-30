@@ -1,11 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useState } from 'react';
-import { type Order, type OrderStatus, toOrder } from './orders';
+import { nextStep, type Order, type OrderStatus, toOrder } from './orders';
 
-const ORDER_COLUMNS =
-  'id, code, status, fulfilment, payment_method, payment_status, customer_name, customer_phone, ' +
-  'address, note, items_total_paise, delivery_fee_paise, total_paise, created_at, ' +
-  'items:order_items (id, name, quantity, unit_price_paise, line_total_paise)';
+// Everything, so the board keeps working while a new database column is not there yet.
+const ORDER_COLUMNS = '*, items:order_items (*)';
 
 /** Gives every subscription its own name: two with the same name crash the page. */
 let channelCount = 0;
@@ -71,11 +69,32 @@ function orderActions(db: SupabaseClient, reload: () => Promise<void>) {
     await reload();
     return null;
   };
+  const setStatus = (id: string, to: OrderStatus) => db.rpc('set_order_status', { order_id: id, new_status: to });
   return {
-    setStatus: (id: string, to: OrderStatus) =>
-      run(db.rpc('set_order_status', { order_id: id, new_status: to })),
-    reject: (id: string) => run(db.rpc('set_order_status', { order_id: id, new_status: 'rejected' })),
-    cancel: (id: string) => run(db.rpc('set_order_status', { order_id: id, new_status: 'cancelled' })),
+    /** Accepts a new order, promises it in some minutes and starts cooking. */
+    accept: async (id: string, minutes: number) => {
+      const { error } = await db.rpc('accept_order', { order_id: id, minutes });
+      // Before the database update is run, orders are accepted without a time.
+      if (error?.code === 'PGRST202') {
+        const accepted = await setStatus(id, 'accepted');
+        return accepted.error ? accepted.error.message : run(setStatus(id, 'preparing'));
+      }
+      if (error) return error.message;
+      await reload();
+      return null;
+    },
+    /** Moves an order one step on. Packing one that was only accepted passes through cooking. */
+    advance: async (order: Order) => {
+      if (order.status === 'accepted') {
+        const { error } = await setStatus(order.id, 'preparing');
+        return error ? error.message : run(setStatus(order.id, 'ready'));
+      }
+      const step = nextStep(order);
+      return step ? run(setStatus(order.id, step.to)) : null;
+    },
+    setItemDone: (itemId: string, done: boolean) => run(db.rpc('set_item_done', { item_id: itemId, done })),
+    reject: (id: string) => run(setStatus(id, 'rejected')),
+    cancel: (id: string) => run(setStatus(id, 'cancelled')),
     markPaid: (id: string, paid: boolean) => run(db.rpc('mark_order_paid', { order_id: id, paid })),
   };
 }

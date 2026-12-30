@@ -9,10 +9,11 @@ type Props = {
   dish: Dish | null; // null means a new dish
   defaultCategoryId: string;
   onSave: (input: DishInput) => Promise<boolean>;
+  onDelete?: () => Promise<boolean>;
   onClose: () => void;
 };
 
-export function DishEditor({ db, categories, dish, defaultCategoryId, onSave, onClose }: Props) {
+export function DishEditor({ db, categories, dish, defaultCategoryId, onSave, onDelete, onClose }: Props) {
   const [name, setName] = useState(dish?.name ?? '');
   const [categoryId, setCategoryId] = useState(dish?.category_id ?? defaultCategoryId);
   const [description, setDescription] = useState(dish?.description ?? '');
@@ -111,6 +112,23 @@ export function DishEditor({ db, categories, dish, defaultCategoryId, onSave, on
           {preview && !uploading && <img className="preview" src={preview} alt="" />}
           {error && <ErrorText>{error}</ErrorText>}
           <div className="actions">
+            {dish && onDelete && (
+              <button
+                type="button"
+                className="danger"
+                disabled={saving || uploading}
+                onClick={async () => {
+                  if (!confirm(`Delete "${dish.name}" for good? Old orders keep its name. To take it off for a while, use Hide.`)) return;
+                  setSaving(true);
+                  if (await onDelete()) return onClose();
+                  setSaving(false);
+                  setError('Not deleted. Check your connection and try again.');
+                }}
+              >
+                Delete
+              </button>
+            )}
+            <span className="spacer" />
             <button type="button" className="quiet" onClick={onClose}>Cancel</button>
             <button disabled={saving || uploading}>{saving ? 'Saving…' : 'Save dish'}</button>
           </div>

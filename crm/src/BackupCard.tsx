@@ -39,7 +39,7 @@ export function BackupCard({ db }: { db: SupabaseClient }) {
 
   return (
     <section className="panel">
-      <h2>💾 Backup</h2>
+      <h2>Backup</h2>
       <p className="muted">
         The free database plan has no automatic backups. Download one every week and keep it private: it holds customer
         names, phones and addresses. Photos and passwords are not included.

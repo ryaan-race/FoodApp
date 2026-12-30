@@ -1,17 +1,18 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { foodArt } from '../shared/foodArt';
+import { DishImage, Icon, VegMark } from '../shared/ui';
 import { Auth } from './Auth';
 import { CartProvider, reconcile, useCart } from './cart';
 import {
   cancelOrder,
   deliveryFeeFor,
-  dishGlyph,
+  headline,
   isOver,
   orderLines,
   photoUrl,
   placeOrder,
   rupees,
-  tileGradient,
   trackSteps,
   type Dish,
   type Kitchen,
@@ -56,12 +57,11 @@ function Shell({ db }: { db: SupabaseClient }) {
     if (Object.keys(next).length !== Object.keys(cart.lines).length) cart.replace(next);
   }, [menu]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const liveCount = orders.filter((o) => !isOver(o.status)).length;
   const logoUrl = kitchen ? photoUrl(db, kitchen.logo_path) : null;
 
   return (
     <div className="app">
-      <Header kitchen={kitchen} logoUrl={logoUrl} view={view} setView={setView} cartCount={cart.count} liveOrders={liveCount} />
+      <Header kitchen={kitchen} logoUrl={logoUrl} view={view} setView={setView} cartCount={cart.count} />
       <OrderNotices key={session?.user.id ?? 'guest'} orders={orders} />
       <main className="wrap">
         {view === 'menu' && <MenuView db={db} kitchen={kitchen} logoUrl={logoUrl} menu={menu} onGoCart={() => setView('cart')} />}
@@ -71,12 +71,13 @@ function Shell({ db }: { db: SupabaseClient }) {
             kitchen={kitchen}
             menu={menu}
             session={session}
+            last={orders[0] ?? null}
             onBrowse={() => setView('menu')}
             onSignIn={() => setView('account')}
             onPlaced={() => setView('orders')}
           />
         )}
-        {view === 'orders' && <OrdersView db={db} session={session} orders={orders} onBrowse={() => setView('menu')} onSignIn={() => setView('account')} />}
+        {view === 'orders' && <OrdersView db={db} kitchen={kitchen} menu={menu} session={session} orders={orders} onBrowse={() => setView('menu')} onSignIn={() => setView('account')} />}
         {view === 'account' && <AccountView db={db} session={session} />}
       </main>
       <BottomNav view={view} setView={setView} cartCount={cart.count} />
@@ -85,45 +86,31 @@ function Shell({ db }: { db: SupabaseClient }) {
 }
 
 // ---------- Header ----------
-function Header(props: {
-  kitchen: Kitchen | null;
-  logoUrl: string | null;
-  view: View;
-  setView: (v: View) => void;
-  cartCount: number;
-  liveOrders: number;
-}) {
+function Header(props: { kitchen: Kitchen | null; logoUrl: string | null; view: View; setView: (v: View) => void; cartCount: number }) {
   const { kitchen, logoUrl, view, setView, cartCount } = props;
+  const link = (v: View, label: string) => (
+    <button className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>
+      {label}
+    </button>
+  );
   return (
     <header className="appbar">
-      <div className="brand" onClick={() => setView('menu')}>
-        <div className="logo">{logoUrl ? <img src={logoUrl} alt="" /> : '🍲'}</div>
-        <div>
-          <b>{kitchen?.name ?? 'My Home Kitchen'}</b>
-          {kitchen && (
-            <span className={`status ${kitchen.is_open ? 'open' : 'closed'}`}>
-              {kitchen.is_open ? '● Open now' : '● Closed'}
-            </span>
-          )}
-        </div>
-      </div>
-      <nav className="top-nav">
-        <button className={view === 'menu' ? 'on' : ''} onClick={() => setView('menu')}>
-          Menu
-        </button>
-        <button className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}>
-          Orders
-        </button>
-        <button className={view === 'account' ? 'on' : ''} onClick={() => setView('account')}>
-          Account
+      <button className="brand" onClick={() => setView('menu')}>
+        {logoUrl && <img src={logoUrl} alt="" />}
+        <b>{kitchen?.name ?? 'My Home Kitchen'}</b>
+      </button>
+      <nav className="top-nav" aria-label="Main">
+        {link('menu', 'Menu')}
+        {link('orders', 'Orders')}
+        {link('account', 'Account')}
+        <button className={`cart-btn ${view === 'cart' ? 'on' : ''}`} onClick={() => setView('cart')}>
+          Cart{cartCount > 0 && <span className="badge">{cartCount}</span>}
         </button>
       </nav>
       <ThemeToggle />
-      <button className="cart-btn" onClick={() => setView('cart')}>
-        🛒 Cart{cartCount > 0 && <span className="badge">{cartCount}</span>}
-      </button>
-      <a className="admin-link" href="/admin/" title="Kitchen staff login">
-        🔐<span className="admin-label">Admin</span>
+      <a className="admin-link" href="/admin/" title="Kitchen staff sign-in" aria-label="Kitchen staff sign-in">
+        <Icon name="lock" size={18} />
+        <span className="admin-label">Staff</span>
       </a>
     </header>
   );
@@ -148,24 +135,24 @@ function ThemeToggle() {
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
     >
-      {theme === 'dark' ? '☀️' : '🌙'}
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
     </button>
   );
 }
 
 function BottomNav({ view, setView, cartCount }: { view: View; setView: (v: View) => void; cartCount: number }) {
-  const items: [View, string, string][] = [
-    ['menu', '🍽️', 'Menu'],
-    ['cart', '🛒', 'Cart'],
-    ['orders', '🧾', 'Orders'],
-    ['account', '👤', 'Account'],
-  ];
+  const items = [
+    ['menu', 'menu', 'Menu'],
+    ['cart', 'cart', 'Cart'],
+    ['orders', 'ticket', 'Orders'],
+    ['account', 'user', 'Account'],
+  ] as const;
   return (
-    <nav className="bottom-nav">
+    <nav className="bottom-nav" aria-label="Main">
       {items.map(([v, icon, label]) => (
         <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
           <span className="bn-icon">
-            {icon}
+            <Icon name={icon} />
             {v === 'cart' && cartCount > 0 && <span className="badge">{cartCount}</span>}
           </span>
           {label}
@@ -176,17 +163,13 @@ function BottomNav({ view, setView, cartCount }: { view: View; setView: (v: View
 }
 
 // ---------- Menu ----------
-function VegDot({ veg }: { veg: boolean }) {
-  return <span className={`veg-dot ${veg ? 'veg' : 'nonveg'}`} aria-label={veg ? 'Veg' : 'Non-veg'} />;
-}
-
 function Stepper({ id }: { id: string }) {
   const cart = useCart();
   const q = cart.qty(id);
   if (q === 0) {
     return (
       <button className="add" onClick={() => cart.add(id)}>
-        ADD
+        Add
       </button>
     );
   }
@@ -204,179 +187,206 @@ function Stepper({ id }: { id: string }) {
 }
 
 function DishCard({ db, dish }: { db: SupabaseClient; dish: Dish }) {
-  const url = photoUrl(db, dish.photo_path);
   return (
-    <div className={`dish ${dish.is_sold_out ? 'sold-out' : ''}`}>
+    <article className={`dish ${dish.is_sold_out ? 'sold-out' : ''}`}>
+      <DishImage name={dish.name} isVeg={dish.is_veg} photo={photoUrl(db, dish.photo_path)} />
       <div className="dish-info">
-        <div className="dish-head">
-          <VegDot veg={dish.is_veg} />
-          {dish.is_special && <span className="bestseller">★ Special</span>}
+        <h3>
+          <VegMark veg={dish.is_veg} />
+          {dish.name}
+        </h3>
+        {dish.description && <p className="muted">{dish.description}</p>}
+        <div className="dish-foot">
+          <b>₹{rupees(dish.price_paise)}</b>
+          {dish.is_sold_out ? <span className="sold-tag">Sold out</span> : <Stepper id={dish.id} />}
         </div>
-        <div className="dish-name">{dish.name}</div>
-        <div className="dish-price">₹{rupees(dish.price_paise)}</div>
-        {dish.description && <p className="dish-desc">{dish.description}</p>}
       </div>
-      <div className="dish-thumb">
-        {url ? (
-          <img src={url} alt="" loading="lazy" />
-        ) : (
-          <div className="thumb-fallback" style={{ background: tileGradient(dish.name) }}>
-            <span className="glyph">{dishGlyph(dish.name)}</span>
-          </div>
-        )}
-        {dish.is_sold_out ? <span className="sold-tag">Sold out</span> : <Stepper id={dish.id} />}
-      </div>
-    </div>
+    </article>
   );
 }
 
-function CategoryNav({ items, onJump }: { items: { id: string; label: string; count: number }[]; onJump: (id: string) => void }) {
-  if (items.length <= 1) return null;
+type Section = { id: string; label: string; dishes: Dish[]; cover: Dish };
+
+/** Follows the page as it scrolls, so the right bowl is marked. */
+function useActiveSection(ids: string): string | null {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    const list = ids.split(' ').filter(Boolean);
+    const onScroll = () => {
+      let at = list[0] ?? null;
+      for (const id of list) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top < 260) at = id;
+      }
+      setActive(at);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [ids]);
+  return active;
+}
+
+function CategoryNav({ sections, active }: { sections: Section[]; active: string | null }) {
+  if (sections.length <= 1) return null;
   return (
     <nav className="catnav" aria-label="Menu categories">
-      {items.map((it) => (
-        <button key={it.id} className="chip" onClick={() => onJump(it.id)}>
-          {it.label} <span className="chip-count">{it.count}</span>
+      {sections.map((s) => (
+        <button
+          key={s.id}
+          className={s.id === active ? 'on' : ''}
+          onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          <span className="bowl">
+            <img src={foodArt(s.cover.name, s.cover.is_veg)} alt="" />
+          </span>
+          {s.label}
         </button>
       ))}
     </nav>
   );
 }
 
-function MenuView(props: {
-  db: SupabaseClient;
-  kitchen: Kitchen | null;
-  logoUrl: string | null;
-  menu: Menu | null;
-  onGoCart: () => void;
-}) {
+function MenuView(props: { db: SupabaseClient; kitchen: Kitchen | null; logoUrl: string | null; menu: Menu | null; onGoCart: () => void }) {
   const { db, kitchen, logoUrl, menu } = props;
   const cart = useCart();
   const [query, setQuery] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
 
+  const words = query.trim().toLowerCase();
+  const sections = useMemo<Section[]>(() => {
+    if (!menu) return [];
+    const shown = menu.dishes.filter((d) => !d.is_hidden && (!vegOnly || d.is_veg) && d.name.toLowerCase().includes(words));
+    const make = (id: string, label: string, dishes: Dish[]): Section[] => (dishes[0] ? [{ id, label, dishes, cover: dishes[0] }] : []);
+    return [
+      ...(words ? [] : make('sec-specials', "Today's specials", shown.filter((d) => d.is_special))),
+      ...menu.categories
+        .filter((c) => !c.is_hidden)
+        .flatMap((c) => make(`sec-${c.id}`, c.name, shown.filter((d) => d.category_id === c.id))),
+    ];
+  }, [menu, vegOnly, words]);
+  const active = useActiveSection(sections.map((s) => s.id).join(' '));
+
   if (!menu) return <Loading />;
 
-  const visibleCats = menu.categories.filter((c) => !c.is_hidden);
-  const match = (d: Dish) =>
-    !d.is_hidden &&
-    (!vegOnly || d.is_veg) &&
-    (query.trim() === '' || d.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const dishesIn = (catId: string) => menu.dishes.filter((d) => d.category_id === catId && match(d));
-  const specials = menu.dishes.filter((d) => d.is_special && match(d));
-  const showSpecials = specials.length > 0 && query.trim() === '';
-  const anything = menu.dishes.some(match);
-  const totalShown = menu.dishes.filter(match).length;
-
-  const navItems = [
-    ...(showSpecials ? [{ id: 'sec-specials', label: '★ Specials', count: specials.length }] : []),
-    ...visibleCats
-      .map((c) => ({ id: `sec-${c.id}`, label: c.name, count: dishesIn(c.id).length }))
-      .filter((c) => c.count > 0),
-  ];
-  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-  const feeLabel =
-    kitchen && kitchen.offers_delivery
-      ? kitchen.free_delivery_above_paise != null
-        ? `Free delivery over ₹${rupees(kitchen.free_delivery_above_paise)}`
-        : kitchen.delivery_fee_paise === 0
-          ? 'Free delivery'
-          : `Delivery ₹${rupees(kitchen.delivery_fee_paise)}`
-      : null;
+  const lines = cartLines(menu, cart.lines);
+  const total = lines.reduce((sum, l) => sum + l.dish.price_paise * l.q, 0);
 
   return (
     <div className="menu-view">
-      {kitchen && (
-        <div className="hero">
-          <div className="hero-top">
-            {logoUrl && <img className="hero-logo" src={logoUrl} alt="" />}
-            <div className="hero-id">
-              <h1>{kitchen.name}</h1>
-              {kitchen.tagline && <p>{kitchen.tagline}</p>}
-            </div>
-            <span className={`hero-status ${kitchen.is_open ? 'open' : 'closed'}`}>
-              {kitchen.is_open ? '● Open now' : '● Closed'}
-            </span>
+      {kitchen && <Hero kitchen={kitchen} />}
+      <div className="menu-cols">
+        <div className="menu-main">
+          <CategoryNav sections={sections} active={active} />
+          <div className="menu-tools">
+            <input className="search" type="search" aria-label="Search for a dish" placeholder="Search for a dish" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <button type="button" className="veg-toggle" aria-pressed={vegOnly} onClick={() => setVegOnly((v) => !v)}>
+              <VegMark veg /> Veg only
+            </button>
           </div>
-          {!kitchen.is_open && kitchen.closed_message && <p className="closed-note">{kitchen.closed_message}</p>}
-          <div className="hero-meta">
-            {kitchen.offers_delivery && <span className="hero-chip">🛵 Delivery</span>}
-            {kitchen.offers_pickup && <span className="hero-chip">🏃 Pickup</span>}
-            {kitchen.hours_text && <span className="hero-chip">🕑 {kitchen.hours_text}</span>}
-            {kitchen.min_order_paise > 0 && <span className="hero-chip">🧾 Min ₹{rupees(kitchen.min_order_paise)}</span>}
-            {feeLabel && <span className="hero-chip">💸 {feeLabel}</span>}
-          </div>
+          {sections.map((s) => (
+            <section key={s.id} id={s.id}>
+              <h2>{s.label}</h2>
+              <div className="dish-list">
+                {s.dishes.map((d) => (
+                  <DishCard key={d.id} db={db} dish={d} />
+                ))}
+              </div>
+            </section>
+          ))}
+          {sections.length === 0 && <Empty text={words || vegOnly ? 'No dishes match. Try another word.' : 'The menu is being prepared. Please look again soon.'} />}
         </div>
-      )}
-
-      <div className="menu-tools">
-        <input
-          className="search"
-          placeholder="Search for a dish…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <button
-          type="button"
-          className={`veg-toggle ${vegOnly ? 'on' : ''}`}
-          aria-pressed={vegOnly}
-          onClick={() => setVegOnly((v) => !v)}
-        >
-          <span className="veg-dot veg" /> Veg only
-        </button>
-      </div>
-
-      {query.trim() === '' && <CategoryNav items={navItems} onJump={jump} />}
-
-      {query.trim() !== '' && (
-        <p className="result-count">
-          {totalShown} dish{totalShown === 1 ? '' : 'es'} found
-        </p>
-      )}
-
-      {showSpecials && (
-        <section id="sec-specials">
-          <h2 className="section-title">
-            Today's specials <span className="sec-count">{specials.length}</span>
-          </h2>
-          <div className="dish-list">
-            {specials.map((d) => (
-              <DishCard key={d.id} db={db} dish={d} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {visibleCats.map((cat) => {
-        const dishes = dishesIn(cat.id);
-        if (dishes.length === 0) return null;
-        return (
-          <section key={cat.id} id={`sec-${cat.id}`}>
-            <h2 className="section-title">
-              {cat.name} <span className="sec-count">{dishes.length}</span>
-            </h2>
-            <div className="dish-list">
-              {dishes.map((d) => (
-                <DishCard key={d.id} db={db} dish={d} />
-              ))}
+        <aside className="side-slip">
+          {kitchen && lines.length > 0 ? (
+            <Slip kitchen={kitchen} lines={lines} delivery={kitchen.offers_delivery}>
+              <button className="btn" onClick={props.onGoCart}>
+                Check out
+              </button>
+            </Slip>
+          ) : (
+            <div className="slip">
+              <h2>Your order</h2>
+              <p className="muted">Add a dish and your bill appears here.</p>
             </div>
-          </section>
-        );
-      })}
-
-      {!anything && <Empty icon="🍽️" text="No dishes match your search yet." />}
+          )}
+        </aside>
+      </div>
 
       {cart.count > 0 && (
         <button className="cart-bar" onClick={props.onGoCart}>
           <span>
-            {cart.count} item{cart.count > 1 ? 's' : ''}
+            {cart.count} item{cart.count > 1 ? 's' : ''}, ₹{rupees(total)}
           </span>
-          <span>View cart →</span>
+          <span>View cart</span>
         </button>
       )}
 
       {kitchen && <Footer kitchen={kitchen} logoUrl={logoUrl} />}
+    </div>
+  );
+}
+
+function Hero({ kitchen }: { kitchen: Kitchen }) {
+  const ways = kitchen.offers_delivery && kitchen.offers_pickup ? 'Delivery or pickup' : kitchen.offers_delivery ? 'Delivery' : 'Pickup';
+  const deal =
+    kitchen.offers_delivery && kitchen.free_delivery_above_paise != null
+      ? `, free delivery over ₹${rupees(kitchen.free_delivery_above_paise)}`
+      : '';
+  return (
+    <div className="hero">
+      <div className="hero-text">
+        <h1>{kitchen.tagline || 'Cooked at home, today.'}</h1>
+        <p className={`status ${kitchen.is_open ? 'open' : 'closed'}`}>{kitchen.is_open ? 'Open now' : 'Closed now'}</p>
+        <p className="muted">{kitchen.is_open ? `${ways}${deal}` : kitchen.closed_message || 'Orders open again soon.'}</p>
+      </div>
+      <div className="hero-food" aria-hidden="true">
+        <img src={foodArt('Butter Roti', true)} alt="" />
+        <img src={foodArt('Deluxe Thali', true)} alt="" />
+        <img src={foodArt('Butter Chicken', false)} alt="" />
+      </div>
+    </div>
+  );
+}
+
+type CartLine = { dish: Dish; q: number };
+
+function cartLines(menu: Menu | null, lines: Record<string, number>): CartLine[] {
+  const byId = new Map((menu?.dishes ?? []).map((d) => [d.id, d]));
+  return Object.entries(lines)
+    .map(([id, q]) => ({ dish: byId.get(id), q }))
+    .filter((l): l is CartLine => !!l.dish);
+}
+
+/** The bill, on the kind of paper it is printed on. */
+function Slip({ kitchen, lines, delivery, edit, children }: { kitchen: Kitchen; lines: CartLine[]; delivery: boolean; edit?: boolean; children?: ReactNode }) {
+  const items = lines.reduce((sum, l) => sum + l.dish.price_paise * l.q, 0);
+  const fee = delivery ? deliveryFeeFor(kitchen, items) : 0;
+  return (
+    <div className="slip">
+      <h2>Your order</h2>
+      {lines.map((l) => (
+        <div key={l.dish.id} className="slip-line">
+          <img src={foodArt(l.dish.name, l.dish.is_veg)} alt="" />
+          <span className="slip-name">{l.dish.name}</span>
+          {edit ? <Stepper id={l.dish.id} /> : <span className="muted">× {l.q}</span>}
+          <b>₹{rupees(l.dish.price_paise * l.q)}</b>
+        </div>
+      ))}
+      <hr />
+      <div className="slip-line">
+        <span className="slip-name muted">Food</span>₹{rupees(items)}
+      </div>
+      {delivery && (
+        <div className="slip-line">
+          <span className="slip-name muted">Delivery</span>
+          {fee === 0 ? 'Free' : `₹${rupees(fee)}`}
+        </div>
+      )}
+      <hr />
+      <div className="slip-line slip-total">
+        <span className="slip-name">To pay</span>₹{rupees(items + fee)}
+      </div>
+      {children}
     </div>
   );
 }
@@ -386,21 +396,20 @@ function Footer({ kitchen, logoUrl }: { kitchen: Kitchen; logoUrl: string | null
   return (
     <footer className="shop-footer">
       <div className="foot-brand">
-        <div className="foot-logo">{logoUrl ? <img src={logoUrl} alt="" /> : '🍲'}</div>
+        {logoUrl && <img src={logoUrl} alt="" />}
         <b>{kitchen.name}</b>
       </div>
       {hasContact && (
         <div className="foot-info">
-          {kitchen.address && <span>📍 {kitchen.address}</span>}
+          {kitchen.address && <span>{kitchen.address}</span>}
           {kitchen.phone && (
             <span>
-              📞 <a href={`tel:${kitchen.phone}`}>{kitchen.phone}</a>
+              <a href={`tel:${kitchen.phone}`}>{kitchen.phone}</a>
             </span>
           )}
-          {kitchen.hours_text && <span>🕑 {kitchen.hours_text}</span>}
+          {kitchen.hours_text && <span>{kitchen.hours_text}</span>}
         </div>
       )}
-      <p className="foot-note">Powered by {kitchen.name} · Home-cooked with care</p>
     </footer>
   );
 }
@@ -411,11 +420,12 @@ function CartView(props: {
   kitchen: Kitchen | null;
   menu: Menu | null;
   session: Session | null;
+  last: Order | null;
   onBrowse: () => void;
   onSignIn: () => void;
   onPlaced: () => void;
 }) {
-  const { db, kitchen, menu, session } = props;
+  const { db, kitchen, menu, session, last } = props;
   const cart = useCart();
   const [delivery, setDelivery] = useState(true);
   const [name, setName] = useState('');
@@ -426,10 +436,16 @@ function CartView(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const byId = useMemo(() => new Map((menu?.dishes ?? []).map((d) => [d.id, d])), [menu]);
-  const lines = Object.entries(cart.lines)
-    .map(([id, q]) => ({ dish: byId.get(id), q }))
-    .filter((l): l is { dish: Dish; q: number } => !!l.dish);
+  const lines = cartLines(menu, cart.lines);
+
+  // Start from the details of the last order; never over something being typed.
+  const lastId = last?.id;
+  useEffect(() => {
+    if (!last) return;
+    setName((v) => v || last.customer_name || '');
+    setPhone((v) => v || last.customer_phone || '');
+    setAddress((v) => v || last.address || '');
+  }, [lastId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (kitchen) {
@@ -439,14 +455,17 @@ function CartView(props: {
   }, [kitchen]);
 
   if (lines.length === 0) {
-    return <Empty icon="🛒" text="Your cart is empty." action={{ label: 'Browse the menu', onClick: props.onBrowse }} />;
+    return <Empty text="Your cart is empty." action={{ label: 'See the menu', onClick: props.onBrowse }} />;
   }
+  if (!kitchen) return <Loading />;
 
   const itemsTotal = lines.reduce((sum, l) => sum + l.dish.price_paise * l.q, 0);
-  const fee = kitchen && delivery ? deliveryFeeFor(kitchen, itemsTotal) : 0;
+  const fee = delivery ? deliveryFeeFor(kitchen, itemsTotal) : 0;
   const total = itemsTotal + fee;
-  const belowMin = kitchen ? itemsTotal < kitchen.min_order_paise : false;
-  const closed = kitchen ? !kitchen.is_open : false;
+  const belowMin = itemsTotal < kitchen.min_order_paise;
+  const closed = !kitchen.is_open;
+
+  const canUpi = !!kitchen.upi_id;
 
   async function place() {
     setError(null);
@@ -459,7 +478,7 @@ function CartView(props: {
       await placeOrder(db, {
         items: lines.map((l) => ({ dish_id: l.dish.id, quantity: l.q })),
         delivery,
-        paymentMethod: kitchen?.upi_id ? payment : 'cash',
+        paymentMethod: canUpi ? payment : 'cash',
         name: name.trim(),
         phone: phoneDigits,
         address: delivery ? address.trim() : null,
@@ -476,71 +495,29 @@ function CartView(props: {
 
   return (
     <div className="cart-view">
-      <h1>Your cart</h1>
-
-      <div className="panel">
-        {lines.map((l) => (
-          <div key={l.dish.id} className="cart-line">
-            <VegDot veg={l.dish.is_veg} />
-            <div className="cart-line-name">
-              {l.dish.name}
-              <span className="muted"> · ₹{rupees(l.dish.price_paise)}</span>
-            </div>
-            <div className="stepper">
-              <button onClick={() => cart.dec(l.dish.id)}>−</button>
-              <b>{l.q}</b>
-              <button onClick={() => cart.add(l.dish.id)}>+</button>
-            </div>
-            <div className="cart-line-total">₹{rupees(l.dish.price_paise * l.q)}</div>
-          </div>
-        ))}
-      </div>
-
-      {kitchen && (kitchen.offers_delivery || kitchen.offers_pickup) && (
-        <div className="segment wide">
-          {kitchen.offers_delivery && (
-            <button className={delivery ? 'on' : ''} onClick={() => setDelivery(true)}>
-              🛵 Delivery
-            </button>
-          )}
-          {kitchen.offers_pickup && (
-            <button className={!delivery ? 'on' : ''} onClick={() => setDelivery(false)}>
-              🏃 Pickup
-            </button>
-          )}
-        </div>
+      <Slip kitchen={kitchen} lines={lines} delivery={delivery} edit />
+      {belowMin && (
+        <p className="warn">The smallest order is ₹{rupees(kitchen.min_order_paise)}. Add a little more to check out.</p>
       )}
-
-      <div className="panel bill">
-        <div className="bill-row">
-          <span>Item total</span>
-          <span>₹{rupees(itemsTotal)}</span>
-        </div>
-        {delivery && (
-          <div className="bill-row">
-            <span>Delivery fee</span>
-            <span>{fee === 0 ? 'Free' : `₹${rupees(fee)}`}</span>
-          </div>
-        )}
-        <div className="bill-row total">
-          <span>To pay</span>
-          <span>₹{rupees(total)}</span>
-        </div>
-        {belowMin && kitchen && (
-          <p className="warn">Minimum order is ₹{rupees(kitchen.min_order_paise)}. Add a little more to check out.</p>
-        )}
-      </div>
-
-      {closed && <p className="warn">The kitchen is closed right now, so new orders can't be placed.</p>}
+      {closed && <p className="warn">The kitchen is closed right now, so it can't take new orders.</p>}
 
       {!session ? (
         <div className="panel">
-          <p className="muted" style={{ marginBottom: 12 }}>Sign in to place your order and track it live.</p>
+          <h2>Sign in to order</h2>
           <Auth db={db} compact />
         </div>
       ) : (
-        <div className="panel checkout">
-          <h2>Your details</h2>
+        <div className="checkout">
+          {kitchen.offers_delivery && kitchen.offers_pickup && (
+            <div className="segment" role="group" aria-label="How to get it">
+              <button className={delivery ? 'on' : ''} aria-pressed={delivery} onClick={() => setDelivery(true)}>
+                Delivery
+              </button>
+              <button className={delivery ? '' : 'on'} aria-pressed={!delivery} onClick={() => setDelivery(false)}>
+                Pickup
+              </button>
+            </div>
+          )}
           <label>
             Name
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
@@ -551,32 +528,36 @@ function CartView(props: {
           </label>
           {delivery && (
             <label>
-              Delivery address
+              Deliver to
               <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2} />
             </label>
           )}
           <label>
-            Note for the kitchen (optional)
-            <input value={note} onChange={(e) => setNote(e.target.value)} />
+            Note for the cook
+            <input placeholder="For example, less spicy" value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
 
-          <div className="pay-row">
-            <button className={`pay ${payment === 'cash' ? 'on' : ''}`} onClick={() => setPayment('cash')}>
-              💵 Cash
-            </button>
-            {kitchen?.upi_id && (
-              <button className={`pay ${payment === 'upi' ? 'on' : ''}`} onClick={() => setPayment('upi')}>
-                📲 UPI
+          {canUpi ? (
+            <div className="segment" role="group" aria-label="How to pay">
+              <button className={payment === 'cash' ? 'on' : ''} aria-pressed={payment === 'cash'} onClick={() => setPayment('cash')}>
+                Cash
               </button>
-            )}
-          </div>
-          {payment === 'upi' && kitchen?.upi_id && (
-            <p className="muted">Pay to UPI: <b>{kitchen.upi_id}</b></p>
+              <button className={payment === 'upi' ? 'on' : ''} aria-pressed={payment === 'upi'} onClick={() => setPayment('upi')}>
+                UPI
+              </button>
+            </div>
+          ) : (
+            <p className="muted">Pay in cash when you get your food.</p>
+          )}
+          {payment === 'upi' && canUpi && (
+            <p className="muted">
+              Pay to UPI ID <b>{kitchen.upi_id}</b>. The kitchen marks it received.
+            </p>
           )}
 
           {error && <p className="warn">{error}</p>}
-          <button className="place" disabled={busy || belowMin || closed} onClick={place}>
-            {busy ? 'Placing…' : `Place order · ₹${rupees(total)}`}
+          <button className="btn place" disabled={busy || belowMin || closed} onClick={place}>
+            {busy ? 'Placing your order…' : `Place order, ₹${rupees(total)}`}
           </button>
         </div>
       )}
@@ -585,14 +566,14 @@ function CartView(props: {
 }
 
 // ---------- Orders ----------
-function OrdersView(props: { db: SupabaseClient; session: Session | null; orders: Order[]; onBrowse: () => void; onSignIn: () => void }) {
+function OrdersView(props: { db: SupabaseClient; kitchen: Kitchen | null; menu: Menu | null; session: Session | null; orders: Order[]; onBrowse: () => void; onSignIn: () => void }) {
   const { db, session, orders } = props;
 
   if (!session) {
-    return <Empty icon="🧾" text="Sign in to see your orders." action={{ label: 'Go to account', onClick: props.onSignIn }} />;
+    return <Empty text="Sign in to see your orders." action={{ label: 'Sign in', onClick: props.onSignIn }} />;
   }
   if (orders.length === 0) {
-    return <Empty icon="🧾" text="No orders yet." action={{ label: 'Browse the menu', onClick: props.onBrowse }} />;
+    return <Empty text="No orders yet." action={{ label: 'See the menu', onClick: props.onBrowse }} />;
   }
 
   const live = orders.filter((o) => !isOver(o.status));
@@ -603,9 +584,9 @@ function OrdersView(props: { db: SupabaseClient; session: Session | null; orders
       <h1>Your orders</h1>
       {live.length > 0 && <NotifyButton />}
       {live.map((o) => (
-        <TrackCard key={o.id} db={db} order={o} />
+        <TrackCard key={o.id} db={db} order={o} menu={props.menu} phone={props.kitchen?.phone ?? null} />
       ))}
-      {past.length > 0 && <h2 className="section-title">Earlier</h2>}
+      {past.length > 0 && <h2>Earlier</h2>}
       {past.map((o) => (
         <PastCard key={o.id} db={db} order={o} />
       ))}
@@ -613,44 +594,98 @@ function OrdersView(props: { db: SupabaseClient; session: Session | null; orders
   );
 }
 
-function TrackCard({ db, order }: { db: SupabaseClient; order: Order }) {
+/** A gas ring seen from above. The flame burns only while the food is cooking. */
+function Stove({ lit, name, isVeg }: { lit: boolean; name: string; isVeg: boolean }) {
+  return (
+    <div className={`stove ${lit ? 'lit' : ''}`} aria-hidden="true">
+      <svg viewBox="0 0 290 236">
+        <g className="grate">
+          <path d="M145 6V34M145 202v28M24 118h28M238 118h28" />
+          <circle cx="145" cy="118" r="100" />
+        </g>
+        <g className="flames">
+          {Array.from({ length: 24 }, (_, k) => (
+            <path key={k} transform={`rotate(${k * 15} 145 118) translate(145 12)`} d="M0-9C5-2 4 4 0 7-4 4-5-2 0-9Z" />
+          ))}
+        </g>
+      </svg>
+      <img src={foodArt(name, isVeg)} alt="" />
+    </div>
+  );
+}
+
+function TrackCard({ db, order, menu, phone }: { db: SupabaseClient; order: Order; menu: Menu | null; phone: string | null }) {
   const steps = trackSteps(order);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [lines, setLines] = useState<OrderLine[]>([]);
+  const [now, setNow] = useState(() => Date.now());
   const canCancel = order.status === 'placed'; // The server refuses once the kitchen has accepted.
+
+  useEffect(() => {
+    let alive = true;
+    orderLines(db, order.id).then(
+      (got) => alive && setLines(got),
+      () => {}, // The order still shows without its dish list.
+    );
+    return () => {
+      alive = false;
+    };
+  }, [db, order.id]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 20_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const main = lines[0]?.name ?? 'Curry';
+  const { title, text } = headline(order, Math.max(now, Date.now()));
 
   async function cancel() {
     setBusy(true);
+    setError(false);
     try {
       await cancelOrder(db, order.id);
     } catch {
-      // The list refreshes live; a failed cancel simply leaves it live.
+      setError(true);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="panel track">
+    <article className="track">
       <div className="track-head">
-        <b className="code">#{order.code}</b>
-        <span className="tag">{order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}</span>
-        <span className="spacer" />
-        <b>₹{rupees(order.total_paise)}</b>
+        <span>Order #{order.code}</span>
+        <span>₹{rupees(order.total_paise)}</span>
       </div>
+      <Stove lit={order.status === 'preparing'} name={main} isVeg={menu?.dishes.find((d) => d.name === main)?.is_veg ?? true} />
+      <h2>{title}</h2>
+      <p className="muted track-text">{text}</p>
       <ol className="steps">
         {steps.map((s, i) => (
-          <li key={i} className={s.done ? 'done' : s.now ? 'now' : ''}>
-            <span className="mk" />
+          <li key={i} className={s.done ? 'done' : s.now ? 'now' : ''} aria-current={s.now ? 'step' : undefined}>
+            <span className="mk">{(s.done || s.now) && <Icon name={s.now && order.status === 'preparing' ? 'menu' : 'check'} size={18} />}</span>
             {s.label}
           </li>
         ))}
       </ol>
-      {canCancel && (
-        <button className="danger" disabled={busy} onClick={cancel}>
-          Cancel order
-        </button>
+      {lines.length > 0 && (
+        <p className="muted track-items">{lines.map((l) => `${l.quantity} × ${l.name}`).join(', ')}</p>
       )}
-    </div>
+      {error && <p className="warn">The order could not be cancelled. The kitchen may have started it.</p>}
+      <div className="track-actions">
+        {phone && (
+          <a className="btn soft" href={`tel:${phone}`}>
+            <Icon name="phone" size={18} /> Call the kitchen
+          </a>
+        )}
+        {canCancel && (
+          <button className="btn danger" disabled={busy} onClick={cancel}>
+            Cancel order
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -706,7 +741,7 @@ function AccountView({ db, session }: { db: SupabaseClient; session: Session | n
           <p className="muted">{email}</p>
         </div>
       </div>
-      <button className="quiet" onClick={() => db.auth.signOut()}>
+      <button className="btn soft" onClick={() => db.auth.signOut()}>
         Sign out
       </button>
     </div>
@@ -718,13 +753,13 @@ function Loading() {
   return <div className="loading">Loading the menu…</div>;
 }
 
-function Empty({ icon, text, action }: { icon: string; text: string; action?: { label: string; onClick: () => void } }) {
+function Empty({ text, action }: { text: string; action?: { label: string; onClick: () => void } }) {
   return (
     <div className="empty">
-      <div className="empty-icon">{icon}</div>
+      <img src={foodArt('Veg Thali', true)} alt="" />
       <p>{text}</p>
       {action && (
-        <button onClick={action.onClick}>{action.label}</button>
+        <button className="btn" onClick={action.onClick}>{action.label}</button>
       )}
     </div>
   );

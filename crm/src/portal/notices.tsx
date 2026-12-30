@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../shared/ui';
 import type { Order } from './data';
 
 /** What to tell the customer when an order moves, or null when they already know. */
@@ -8,7 +9,7 @@ export function noticeFor(before: Order['status'], order: Order): string | null 
     case 'accepted':
       return 'The kitchen accepted your order.';
     case 'preparing':
-      return 'Your food is being cooked.';
+      return before === 'placed' ? 'The kitchen accepted your order and is cooking it.' : 'Your food is being cooked.';
     case 'ready':
       return order.fulfilment === 'pickup' ? 'Your order is ready to pick up.' : 'Your order is packed and ready.';
     case 'out_for_delivery':
@@ -75,11 +76,11 @@ export function OrderNotices({ orders }: { orders: Order[] }) {
 /** Asks once, and only after a tap, for permission to notify. */
 export function NotifyButton() {
   const [permission, setPermission] = useState(() => ('Notification' in window ? Notification.permission : 'unsupported'));
-  if (permission === 'granted') return <p className="muted notify-note">🔔 Updates are on. Keep this page open to get them.</p>;
+  if (permission === 'granted') return <p className="muted notify-note">Updates are on. Keep this page open to get them.</p>;
   if (permission !== 'default') return null;
   return (
-    <button className="quiet notify" onClick={() => void Notification.requestPermission().then(setPermission)}>
-      🔔 Notify me about my order
+    <button className="btn soft notify" onClick={() => void Notification.requestPermission().then(setPermission)}>
+      <Icon name="bell" size={19} /> Notify me about my order
     </button>
   );
 }

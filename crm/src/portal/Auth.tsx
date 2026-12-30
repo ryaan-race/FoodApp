@@ -76,8 +76,8 @@ export function Auth({ db, compact = false }: { db: SupabaseClient; compact?: bo
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
           />
         </label>
-        {msg && <p className="auth-msg">{msg}</p>}
-        <button type="submit" disabled={busy}>
+        {msg && <p className="warn">{msg}</p>}
+        <button type="submit" className="btn" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'up' ? 'Create account' : 'Sign in'}
         </button>
       </form>
@@ -86,7 +86,7 @@ export function Auth({ db, compact = false }: { db: SupabaseClient; compact?: bo
           <div className="or">
             <span>or</span>
           </div>
-          <button type="button" className="google" onClick={google}>
+          <button type="button" className="btn soft" onClick={google}>
             Continue with Google
           </button>
         </>

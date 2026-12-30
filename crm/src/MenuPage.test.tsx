@@ -68,7 +68,7 @@ test('adds a dish to a category', async () => {
   const { db, tables } = fakeDb([thali], []);
   render(<MenuPage db={db} />);
 
-  await user.click(await screen.findByRole('button', { name: '+ Add dish to Thali' }));
+  await user.click(await screen.findByRole('button', { name: 'Add a dish to Thali' }));
   await user.type(screen.getByLabelText('Name'), 'Samosa');
   await user.type(screen.getByLabelText('Price in rupees'), '20');
   await user.click(screen.getByRole('button', { name: 'Save dish' }));
@@ -82,7 +82,7 @@ test('a non-number price is refused before saving', async () => {
   const user = userEvent.setup();
   const { db, tables } = fakeDb([thali], []);
   render(<MenuPage db={db} />);
-  await user.click(await screen.findByRole('button', { name: '+ Add dish to Thali' }));
+  await user.click(await screen.findByRole('button', { name: 'Add a dish to Thali' }));
   await user.type(screen.getByLabelText('Name'), 'Samosa');
   await user.type(screen.getByLabelText('Price in rupees'), 'twenty');
   await user.click(screen.getByRole('button', { name: 'Save dish' }));
@@ -94,10 +94,10 @@ test('marks a dish sold out and back', async () => {
   const user = userEvent.setup();
   const { db, tables } = fakeDb([thali], [dish({})]);
   render(<MenuPage db={db} />);
-  await user.click(await screen.findByRole('button', { name: 'Sold out' }));
+  await user.click(await screen.findByRole('switch', { name: 'Veg Thali on sale' }));
   expect(tables.dishes[0]!.is_sold_out).toBe(true);
   expect(await screen.findByText('Sold out')).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Back in stock' }));
+  await user.click(screen.getByRole('switch', { name: 'Veg Thali on sale' }));
   expect(tables.dishes[0]!.is_sold_out).toBe(false);
 });
 
@@ -105,7 +105,7 @@ test('reorders two dishes with the arrows', async () => {
   const user = userEvent.setup();
   const { db, tables } = fakeDb([thali], [dish({ id: 'd1', name: 'First', sort_order: 1 }), dish({ id: 'd2', name: 'Second', sort_order: 2 })]);
   render(<MenuPage db={db} />);
-  const second = (await screen.findByText('Second')).closest('.dish')!;
+  const second = (await screen.findByText('Second')).closest('.tile')!;
   await user.click(within(second as HTMLElement).getByRole('button', { name: 'Move up' }));
   expect(tables.dishes.find((d) => d.id === 'd2')!.sort_order).toBe(1);
   expect(tables.dishes.find((d) => d.id === 'd1')!.sort_order).toBe(2);
@@ -115,7 +115,7 @@ test('hides a category and a dog-eared empty one can be removed', async () => {
   const user = userEvent.setup();
   const { db, tables } = fakeDb([thali], []);
   render(<MenuPage db={db} />);
-  const block = (await screen.findByRole('heading', { name: 'Thali' })).closest('.panel')!;
+  const block = (await screen.findByRole('heading', { name: 'Thali' })).closest('.category')!;
   await user.click(within(block as HTMLElement).getByRole('button', { name: 'Hide' }));
   expect(tables.categories[0]!.is_hidden).toBe(true);
   await user.click(within(block as HTMLElement).getByRole('button', { name: 'Delete' }));
@@ -130,4 +130,12 @@ test('adds a category', async () => {
   await user.click(screen.getByRole('button', { name: 'Add category' }));
   expect(tables.categories).toHaveLength(1);
   expect(tables.categories[0]).toMatchObject({ name: 'Snacks', sort_order: 1 });
+});
+
+test('deletes a dish from its edit form', async () => {
+  const { db, tables } = fakeDb([thali], [dish({})]);
+  render(<MenuPage db={db} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+  expect(tables.dishes).toHaveLength(0);
 });

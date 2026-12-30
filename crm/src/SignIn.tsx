@@ -40,7 +40,7 @@ export function SignInForm({ db, onDone }: StepProps) {
         {error && <ErrorText>{error}</ErrorText>}
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      <a className="back-shop" href="/">← Back to the shop</a>
+      <a className="back-shop" href="/">Back to the shop</a>
     </Card>
   );
 }

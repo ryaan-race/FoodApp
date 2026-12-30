@@ -2,12 +2,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccess, type Access } from './access';
 import { CompanyPage } from './CompanyPage';
-import { DashboardPage } from './DashboardPage';
 import { MenuPage } from './MenuPage';
 import { OrdersPage } from './OrdersPage';
 import { EnrollForm, SignInForm, VerifyForm } from './SignIn';
 import type { Role } from './members';
-import { UsersPage } from './UsersPage';
+import { Icon, Switch } from './shared/ui';
+import { TeamPage } from './TeamPage';
+import { TodayAside, TodayPage } from './TodayPage';
 import { Card, ErrorText } from './ui';
 
 export function App({ db }: { db: SupabaseClient | null }) {
@@ -79,72 +80,96 @@ function Gate({ db }: { db: SupabaseClient }) {
     case 'verify':
       return <VerifyForm db={db} factorId={access.factorId} onDone={refresh} onSignOut={signOut} />;
     case 'ready':
-      return <Home db={db} email={access.email} role={access.role} onSignOut={signOut} />;
+      return <Home db={db} email={access.email} role={access.role} onSignOut={signOut} onAccessChange={() => void refresh()} />;
   }
 }
 
-type Tab = 'dashboard' | 'orders' | 'menu' | 'company' | 'users';
+type Tab = 'orders' | 'menu' | 'today' | 'kitchen' | 'team';
 
-const TITLES: Record<Tab, [string, string]> = {
-  dashboard: ['Dashboard', 'Your kitchen at a glance'],
-  orders: ['Live Orders', 'Updates in real time'],
-  menu: ['Menu', 'Dishes, categories & photos'],
-  company: ['Company settings', 'Profile, hours, delivery & payments'],
-  users: ['Team & access', 'Who can sign in to the admin console'],
-};
+const TABS = [
+  ['orders', 'ticket', 'Orders'],
+  ['menu', 'menu', 'Menu'],
+  ['today', 'chart', 'Today'],
+  ['kitchen', 'store', 'Kitchen'],
+  ['team', 'team', 'Team'],
+] as const;
 
-function Home({ db, email, role, onSignOut }: { db: SupabaseClient; email: string; role: Role; onSignOut: () => Promise<void> }) {
+type HomeProps = { db: SupabaseClient; email: string; role: Role; onSignOut: () => Promise<void>; onAccessChange: () => void };
+
+function Home({ db, email, role, onSignOut, onAccessChange }: HomeProps) {
+  const [tab, setTab] = useState<Tab>('orders');
   // The database refuses everything but orders for staff; this only tidies the screen.
   const manager = role !== 'staff';
-  const [tab, setTab] = useState<Tab>('orders');
-  const [title, subtitle] = TITLES[tab];
-  const navButton = (key: Tab, icon: string, label: string) => (
-    <button className={tab === key ? 'on' : ''} aria-current={tab === key} onClick={() => setTab(key)}>
-      <span className="i" aria-hidden="true">{icon}</span>
-      {label}
-    </button>
-  );
+  const tabs = manager ? TABS : TABS.slice(0, 1);
   return (
     <div className="admin">
-      <aside className="side">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">🍲</span>
-          <div><b>Kitchen Admin</b><small>Home Kitchen</small></div>
-        </div>
-        <nav className="nav">
-          {manager && navButton('dashboard', '▦', 'Dashboard')}
-          {navButton('orders', '🧾', 'Orders')}
-          {manager && (
-            <>
-              {navButton('menu', '🍽️', 'Menu')}
-              <div className="group">Settings</div>
-              {navButton('company', '🏪', 'Company')}
-              {navButton('users', '👥', 'Users')}
-            </>
-          )}
-        </nav>
-        <a className="view-shop" href="/" title="Open the customer shop in this tab">
-          🛍️ View shop
-        </a>
-        <div className="me">
-          <span className="av" aria-hidden="true">{(email[0] ?? '?').toUpperCase()}</span>
-          <div className="who"><b>Signed in</b><small>{email}</small></div>
-          <button title="Sign out" aria-label="Sign out" onClick={() => void onSignOut()}>⎋</button>
-        </div>
-      </aside>
+      <nav className={`nav ${manager ? '' : 'single'}`} aria-label="Main">
+        {tabs.map(([key, icon, label]) => (
+          <button key={key} className={tab === key ? 'on' : ''} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>
+            <Icon name={icon} size={25} />
+            {label}
+          </button>
+        ))}
+      </nav>
       <div className="main">
-        <header className="appbar">
-          <div className="title"><h1>{title}</h1><p>{subtitle}</p></div>
-          <span className="sp" />
+        <header className="top">
+          <h1>{TABS.find(([key]) => key === tab)![2]}</h1>
+          <OpenSwitch db={db} canChange={manager} />
+          <a className="top-link" href="/" title="Open the website" aria-label="View shop">
+            <Icon name="shop" size={21} />
+          </a>
+          <button className="top-link" title={`Sign out ${email}`} aria-label="Sign out" onClick={() => void onSignOut()}>
+            <Icon name="out" size={21} />
+          </button>
         </header>
-        <div className="content">
-          {tab === 'dashboard' && <DashboardPage db={db} onGoToOrders={() => setTab('orders')} />}
+        <main className="content">
           {tab === 'orders' && <OrdersPage db={db} />}
-          {tab === 'menu' && <MenuPage db={db} />}
-          {tab === 'company' && <CompanyPage db={db} owner={role === 'owner'} />}
-          {tab === 'users' && <UsersPage db={db} email={email} />}
-        </div>
+          {tab === 'menu' && (
+            <div className="with-aside">
+              <MenuPage db={db} />
+              <TodayAside db={db} />
+            </div>
+          )}
+          {tab === 'today' && <TodayPage db={db} />}
+          {tab === 'kitchen' && <CompanyPage db={db} owner={role === 'owner'} />}
+          {tab === 'team' && <TeamPage db={db} email={email} onAccessChange={onAccessChange} />}
+        </main>
       </div>
+    </div>
+  );
+}
+
+/** Opens or closes the kitchen from any page. Staff see it but cannot change it. */
+function OpenSwitch({ db, canChange }: { db: SupabaseClient; canChange: boolean }) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      const { data } = await db.from('kitchen_settings').select('is_open').single<{ is_open: boolean }>();
+      if (data) setOpen(data.is_open);
+    };
+    void load();
+    const live = db
+      .channel('kitchen-open')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kitchen_settings' }, () => void load())
+      .subscribe();
+    return () => void db.removeChannel(live);
+  }, [db]);
+
+  if (open === null) return null;
+  const change = async (next: boolean) => {
+    setBusy(true);
+    const { error } = await db.from('kitchen_settings').update({ is_open: next }).eq('id', true).select('is_open').single();
+    setFailed(!!error);
+    if (!error) setOpen(next);
+    setBusy(false);
+  };
+  return (
+    <div className="open-switch">
+      <b className={failed ? 'unpaid' : open ? 'paid' : 'unpaid'}>{failed ? 'Not saved' : open ? 'Open' : 'Closed'}</b>
+      {canChange && <Switch on={open} label="Kitchen open" disabled={busy} onChange={(next) => void change(next)} />}
     </div>
   );
 }

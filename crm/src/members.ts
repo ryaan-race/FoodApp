@@ -9,6 +9,9 @@ export type Member = {
   role: Role;
   mfa_enabled: boolean;
   created_at: string;
+  /** Missing until the database update is run; 2FA is then on for everyone. */
+  mfa_required?: boolean;
+  last_sign_in_at?: string | null;
 };
 
 export async function loadMembers(db: SupabaseClient): Promise<Member[]> {
@@ -48,6 +51,17 @@ export async function revokeSuperAdmin(db: SupabaseClient, userId: string): Prom
 /** Clear a member's 2FA so they set it up again on next sign-in. */
 export async function resetMemberMfa(db: SupabaseClient, userId: string): Promise<string | null> {
   const { error } = await db.rpc('reset_member_mfa', { p_user: userId });
+  return error ? error.message : null;
+}
+
+/** Ask this person for a phone code at sign-in, or not. */
+export async function setMemberMfa(db: SupabaseClient, userId: string, required: boolean): Promise<string | null> {
+  const { error } = await db.rpc('set_member_mfa', { p_user: userId, p_required: required });
+  return error ? error.message : null;
+}
+
+export async function signOutMember(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { error } = await db.rpc('sign_out_member', { p_user: userId });
   return error ? error.message : null;
 }
 

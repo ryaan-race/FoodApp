@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AlertsCard } from './AlertsCard';
 import { BackupCard } from './BackupCard';
 import { photoUrl, rupees, toPaise, uploadPhoto } from './menu';
+import { Switch } from './shared/ui';
 import { ErrorText } from './ui';
 
 type Settings = {
@@ -78,7 +79,7 @@ type State = 'idle' | 'saving' | 'saved' | 'failed';
 
 function Saver({ state }: { state: State }) {
   if (state === 'failed') return <ErrorText>Not saved. Check your connection and try again.</ErrorText>;
-  if (state === 'saved') return <p className="saved-note" role="status">Saved ✓</p>;
+  if (state === 'saved') return <p className="saved-note" role="status">Saved</p>;
   return null;
 }
 
@@ -119,12 +120,12 @@ function ProfileCard({ db, initial, save }: { db: SupabaseClient; initial: Setti
   const logo = photoUrl(db, logoPath);
   return (
     <section className="panel">
-      <h2>🏪 Business profile</h2>
+      <h2>Business profile</h2>
       <form onSubmit={submit} onChange={() => setState('idle')}>
         <label>
           Logo
           <div className="logo-up">
-            <span className="logo-prev">{logo ? <img src={logo} alt="" /> : '🍲'}</span>
+            <span className="logo-prev">{logo && <img src={logo} alt="" />}</span>
             <input type="file" accept="image/*" aria-label="Upload logo" onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickLogo(f); }} />
           </div>
         </label>
@@ -177,11 +178,11 @@ function StatusCard({ initial, save }: { initial: Settings; save: Save }) {
   };
 
   return (
-    <section className={`panel status-card ${isOpen ? 'open' : 'closed'}`} style={{ display: 'block' }}>
-      <div className="status-card" style={{ marginBottom: 16 }}>
-        <div className="sp">
-          <h1>The kitchen is {isOpen ? 'open' : 'closed'}</h1>
-          <p className="muted">Customers see this in the app straight away. Orders are only accepted while open.</p>
+    <section className="panel">
+      <div className="status-card">
+        <div>
+          <h2>The kitchen is {isOpen ? 'open' : 'closed'}</h2>
+          <p className="muted">Customers see this straight away. Orders are only accepted while open.</p>
         </div>
         <button className={isOpen ? 'quiet' : 'gn'} disabled={busy} onClick={() => void toggle()}>
           {isOpen ? 'Close kitchen' : 'Open kitchen'}
@@ -228,15 +229,15 @@ function DeliveryCard({ initial, save }: { initial: Settings; save: Save }) {
 
   return (
     <section className="panel">
-      <h2>🛵 Delivery &amp; orders</h2>
+      <h2>Delivery &amp; orders</h2>
       <form onSubmit={submit} onChange={() => setState('idle')}>
         <div className="switch-row">
           <div className="tx"><b>Home delivery</b><p>Deliver orders to customers</p></div>
-          <label style={{ margin: 0 }}><input type="checkbox" checked={delivery} aria-label="Home delivery" onChange={(e) => setDelivery(e.target.checked)} /></label>
+          <Switch on={delivery} label="Home delivery" onChange={(on) => { setDelivery(on); setState('idle'); }} />
         </div>
         <div className="switch-row">
           <div className="tx"><b>Self pickup</b><p>Customers collect from the kitchen</p></div>
-          <label style={{ margin: 0 }}><input type="checkbox" checked={pickup} aria-label="Self pickup" onChange={(e) => setPickup(e.target.checked)} /></label>
+          <Switch on={pickup} label="Self pickup" onChange={(on) => { setPickup(on); setState('idle'); }} />
         </div>
         <label>
           Minimum order (₹)
@@ -266,7 +267,7 @@ function PaymentsCard({ initial, save }: { initial: Settings; save: Save }) {
 
   return (
     <section className="panel">
-      <h2>💳 Payments</h2>
+      <h2>Payments</h2>
       <form onSubmit={submit} onChange={() => setState('idle')}>
         <p className="muted">Customers always pay cash on delivery or pickup. Add a UPI ID to also accept UPI.</p>
         <label>

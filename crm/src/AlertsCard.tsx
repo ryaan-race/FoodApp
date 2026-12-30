@@ -92,7 +92,7 @@ export function AlertsCard({ db, waitMs = 1000 }: { db: SupabaseClient; waitMs?:
 
   return (
     <section className="panel">
-      <h2>🔔 New-order alerts</h2>
+      <h2>New-order alerts</h2>
       <p className="muted">Get every new order on your phone in Telegram, even when this page is closed. Free.</p>
       {setupNeeded ? (
         <p className="muted">Run the latest database update in Supabase to use this.</p>

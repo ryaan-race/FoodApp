@@ -25,67 +25,6 @@ export function photoUrl(db: SupabaseClient, path: string | null): string | null
   return path ? db.storage.from('menu').getPublicUrl(path).data.publicUrl : null;
 }
 
-// ---- Appetising fallback art for dishes without a photo ----
-const GLYPH_RULES: [RegExp, string][] = [
-  [/biry|pulao|pilaf/i, '🍛'],
-  [/thali|combo|\bmeal\b|platter/i, '🍱'],
-  [/paneer|cheese/i, '🧀'],
-  [/tikka|tandoor|kebab|seekh|grill|roast/i, '🍢'],
-  [/paratha|roti|naan|kulcha|chapati|bread|puri|poori/i, '🫓'],
-  [/dosa|uttapam|utthapam/i, '🥞'],
-  [/idli/i, '🍥'],
-  [/samosa|pakora|pakoda|\bvada\b|bhaji|bhajji|fritter|cutlet/i, '🧆'],
-  [/chaat|pani ?puri|golgappa|bhel|sev/i, '🥘'],
-  [/noodle|hakka|chow ?mein|chowmein/i, '🍜'],
-  [/manchur|spring ?roll|momo|dumpling/i, '🥟'],
-  [/chicken|murgh/i, '🍗'],
-  [/mutton|lamb|goat|keema|kheema/i, '🍖'],
-  [/fish|prawn|shrimp|seafood/i, '🐟'],
-  [/egg|omelet|omelette|bhurji/i, '🥚'],
-  [/pizza/i, '🍕'],
-  [/burger/i, '🍔'],
-  [/sandwich|toast/i, '🥪'],
-  [/wrap|frankie|\broll\b/i, '🌯'],
-  [/fries|french/i, '🍟'],
-  [/salad|sprout/i, '🥗'],
-  [/soup|shorba/i, '🍵'],
-  [/lassi|shake|smoothie|milkshake/i, '🥤'],
-  [/juice|mojito|cooler/i, '🧃'],
-  [/coffee|cappucc|latte/i, '☕'],
-  [/tea|chai/i, '🫖'],
-  [/soda|cola|drink|beverage|water/i, '🥤'],
-  [/gulab|jamun|rasgulla|rasmalai|mithai|halwa|kheer|barfi|burfi|laddu|ladoo|jalebi|\bsweet\b|dessert/i, '🍮'],
-  [/cake|pastry|brownie|muffin/i, '🍰'],
-  [/ice ?cream|kulfi|falooda/i, '🍨'],
-  [/fruit|mango|apple|banana|watermelon/i, '🍉'],
-  [/dal|daal|lentil|sambar|rasam|curry|masala|gravy|korma|kadai|makhan|butter|rajma|chole|chana/i, '🍲'],
-  [/rice|jeera|fried ?rice/i, '🍚'],
-];
-
-/** Picks an emoji that suits a dish name, for tiles with no photo. */
-export function dishGlyph(name: string): string {
-  for (const [re, glyph] of GLYPH_RULES) if (re.test(name)) return glyph;
-  return '🍲';
-}
-
-const TILE_PALETTES: [string, string][] = [
-  ['#ffe2c2', '#ffb270'],
-  ['#ffd7cf', '#ff9f8c'],
-  ['#ffe9a6', '#ffcb57'],
-  ['#dcf0d2', '#9fd98a'],
-  ['#ffd9e6', '#ff9ec2'],
-  ['#e6e0ff', '#b7a9ff'],
-  ['#d6eefc', '#8fcff2'],
-];
-
-/** A stable warm gradient per dish, so photoless tiles look varied, not blank. */
-export function tileGradient(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  const pair = TILE_PALETTES[h % TILE_PALETTES.length]!;
-  return `linear-gradient(135deg, ${pair[0]}, ${pair[1]})`;
-}
-
 // ---- Kitchen settings ----
 export type Kitchen = {
   name: string;
@@ -131,18 +70,21 @@ export type Order = {
   fulfilment: 'delivery' | 'pickup';
   payment_method: 'cash' | 'upi';
   payment_status: 'pending' | 'paid';
+  customer_name: string;
+  customer_phone: string;
   address: string | null;
   items_total_paise: number;
   delivery_fee_paise: number;
   total_paise: number;
   created_at: string;
+  /** When the kitchen promised the food, set as it accepts the order. */
+  ready_by?: string | null;
 };
 
 export type OrderLine = { name: string; quantity: number; line_total_paise: number };
 
-export const ORDER_COLUMNS =
-  'id, code, status, fulfilment, payment_method, payment_status, address, ' +
-  'items_total_paise, delivery_fee_paise, total_paise, created_at';
+// Everything, so the site keeps working while a new database column is not there yet.
+export const ORDER_COLUMNS = '*';
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   placed: 'Order placed',
@@ -166,15 +108,38 @@ export function trackSteps(order: Order): { label: string; done: boolean; now: b
       ? ['placed', 'accepted', 'preparing', 'ready', 'out_for_delivery', 'delivered']
       : ['placed', 'accepted', 'preparing', 'ready', 'delivered'];
   const labels: Record<string, string> = {
-    placed: 'Order placed',
+    placed: 'Order received',
     accepted: 'Accepted',
-    preparing: 'Being prepared',
-    ready: order.fulfilment === 'delivery' ? 'Ready' : 'Ready for pickup',
-    out_for_delivery: 'Out for delivery',
+    preparing: 'On the stove',
+    ready: order.fulfilment === 'delivery' ? 'Packed' : 'Ready to pick up',
+    out_for_delivery: 'On the way',
     delivered: order.fulfilment === 'delivery' ? 'Delivered' : 'Picked up',
   };
   const at = flow.indexOf(order.status);
   return flow.map((s, i) => ({ label: labels[s] ?? s, done: at >= 0 && i < at, now: i === at }));
+}
+
+/** The one line a waiting customer wants to read. */
+export function headline(order: Order, now: number): { title: string; text: string } {
+  switch (order.status) {
+    case 'placed':
+      return { title: 'Waiting for the kitchen', text: 'We will tell you when your order is accepted' };
+    case 'accepted':
+    case 'preparing': {
+      const text = order.status === 'accepted' ? 'The kitchen accepted your order' : 'Your food is being cooked now';
+      if (!order.ready_by) return { title: 'In the kitchen', text };
+      const minutes = Math.ceil((Date.parse(order.ready_by) - now) / 60_000);
+      return { title: minutes > 0 ? `Ready in about ${minutes} min` : 'Almost ready', text };
+    }
+    case 'ready':
+      return order.fulfilment === 'pickup'
+        ? { title: 'Ready to pick up', text: 'Your food is packed and hot' }
+        : { title: 'Packed and ready', text: 'It leaves the kitchen soon' };
+    case 'out_for_delivery':
+      return { title: 'On the way', text: 'Keep your phone close' };
+    default:
+      return { title: STATUS_LABEL[order.status], text: '' };
+  }
 }
 
 export function rupees(paise: number): string {

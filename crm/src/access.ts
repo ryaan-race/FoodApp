@@ -20,16 +20,20 @@ export async function getAccess(db: SupabaseClient): Promise<Access> {
 
   const { data: admin, error: adminError } = await db
     .from('admin_users')
-    .select('user_id, role')
+    .select('*')
     .eq('user_id', user.id)
     .maybeSingle();
   if (adminError) throw adminError;
   const email = user.email ?? '';
   if (!admin) return { step: 'not-admin', email };
 
+  // A Super Admin can switch this person's 2FA off; the database agrees.
+  const role = admin.role as Role;
+  if (admin.mfa_required === false) return { step: 'ready', email, role };
+
   const { data: level, error: levelError } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (levelError) throw levelError;
-  if (level.currentLevel === 'aal2') return { step: 'ready', email, role: admin.role as Role };
+  if (level.currentLevel === 'aal2') return { step: 'ready', email, role };
 
   const { data: factors, error: factorError } = await db.auth.mfa.listFactors();
   if (factorError) throw factorError;
