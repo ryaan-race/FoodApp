@@ -20,6 +20,10 @@ class Kitchen {
     this.offersDelivery = true,
     this.offersPickup = true,
     this.upiId,
+    this.phone,
+    this.address = '',
+    this.hours = '',
+    this.logoPath,
   });
 
   factory Kitchen.fromRow(Map<String, dynamic> row) => Kitchen(
@@ -33,6 +37,10 @@ class Kitchen {
     offersDelivery: row['offers_delivery'] as bool? ?? true,
     offersPickup: row['offers_pickup'] as bool? ?? true,
     upiId: row['upi_id'] as String?,
+    phone: row['phone'] as String?,
+    address: row['address'] as String? ?? '',
+    hours: row['hours_text'] as String? ?? '',
+    logoPath: row['logo_path'] as String?,
   );
 
   final String name;
@@ -45,6 +53,10 @@ class Kitchen {
   final bool offersDelivery;
   final bool offersPickup;
   final String? upiId;
+  final String? phone;
+  final String address;
+  final String hours;
+  final String? logoPath;
 
   /// The delivery fee for an order of [itemsPaise], after any free-delivery rule.
   int deliveryFeeFor(int itemsPaise) {

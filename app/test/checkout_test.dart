@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     final call = (c.read(orderServiceProvider) as FakeOrders).lastCall!;
     expect(call.delivery, isTrue);
-    expect(call.phone, '98765 43210');
+    expect(call.phone, '9876543210');
     expect(call.address, '12 MG Road');
     expect(c.read(cartProvider).isEmpty, isTrue);
   });
@@ -116,7 +116,7 @@ void main() {
     await tester.pumpWidget(wrap(c));
     await tester.pumpAndSettle();
     // Items 240 + delivery 30 = 270.
-    expect(find.text('Place order · ₹270'), findsOneWidget);
+    expect(find.text('Place order, ₹270'), findsOneWidget);
   });
 
   testWidgets('when the kitchen refuses, its message is shown', (tester) async {

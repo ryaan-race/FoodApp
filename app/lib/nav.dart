@@ -13,8 +13,7 @@ final tabProvider = NotifierProvider<TabIndex, int>(TabIndex.new);
 
 abstract final class Tabs {
   static const menu = 0;
-  static const search = 1;
-  static const cart = 2;
-  static const orders = 3;
-  static const account = 4;
+  static const cart = 1;
+  static const orders = 2;
+  static const account = 3;
 }

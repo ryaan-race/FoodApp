@@ -44,6 +44,9 @@ class CustomerOrder {
     required this.deliveryFeePaise,
     required this.totalPaise,
     required this.createdAt,
+    this.readyBy,
+    this.customerName = '',
+    this.customerPhone = '',
   });
 
   factory CustomerOrder.fromRow(Map<String, dynamic> row) => CustomerOrder(
@@ -58,6 +61,9 @@ class CustomerOrder {
     deliveryFeePaise: (row['delivery_fee_paise'] as num).toInt(),
     totalPaise: (row['total_paise'] as num).toInt(),
     createdAt: DateTime.parse(row['created_at'] as String),
+    readyBy: DateTime.tryParse(row['ready_by'] as String? ?? ''),
+    customerName: row['customer_name'] as String? ?? '',
+    customerPhone: row['customer_phone'] as String? ?? '',
   );
 
   final String id;
@@ -71,6 +77,41 @@ class CustomerOrder {
   final int deliveryFeePaise;
   final int totalPaise;
   final DateTime createdAt;
+
+  /// When the kitchen promised the food.
+  final DateTime? readyBy;
+
+  /// Kept so the next checkout starts filled in.
+  final String customerName;
+  final String customerPhone;
+}
+
+/// The big line and the small line above an order's steps.
+(String, String) headline(CustomerOrder order, DateTime now) {
+  switch (order.status) {
+    case OrderStatus.placed:
+      return ('Waiting for the kitchen', 'You will see it here when your order is accepted');
+    case OrderStatus.accepted || OrderStatus.preparing:
+      final text = order.status == OrderStatus.accepted
+          ? 'The kitchen accepted your order'
+          : 'Your food is being cooked now';
+      final readyBy = order.readyBy;
+      if (readyBy == null) return ('In the kitchen', text);
+      final minutes = (readyBy.difference(now).inSeconds / 60).ceil();
+      return (minutes > 0 ? 'Ready in about $minutes min' : 'Almost ready', text);
+    case OrderStatus.ready:
+      return order.isDelivery
+          ? ('Packed and ready', 'It leaves the kitchen soon')
+          : ('Ready to pick up', 'Your food is packed and hot');
+    case OrderStatus.outForDelivery:
+      return ('On the way', 'Keep your phone close');
+    case OrderStatus.delivered:
+      return ('Delivered', '');
+    case OrderStatus.rejected:
+      return ('Not accepted', 'The kitchen could not take this order');
+    case OrderStatus.cancelled:
+      return ('Cancelled', '');
+  }
 }
 
 /// The customer's own orders, newest first, kept live.

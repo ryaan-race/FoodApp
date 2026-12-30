@@ -36,4 +36,26 @@ void main() {
     expect(order.isPaid, isFalse);
     expect(order.totalPaise, 27000);
   });
+
+  test('the headline counts down to the promised time', () {
+    final now = DateTime.utc(2026, 12, 30, 12);
+    CustomerOrder at(String status, {String? readyBy}) => CustomerOrder.fromRow({
+      'id': 'o',
+      'code': '1',
+      'status': status,
+      'fulfilment': 'pickup',
+      'payment_method': 'cash',
+      'payment_status': 'pending',
+      'address': null,
+      'items_total_paise': 0,
+      'delivery_fee_paise': 0,
+      'total_paise': 0,
+      'created_at': '2026-12-30T11:30:00Z',
+      'ready_by': readyBy,
+    });
+    expect(headline(at('preparing', readyBy: '2026-12-30T12:17:30Z'), now).$1, 'Ready in about 18 min');
+    expect(headline(at('preparing', readyBy: '2026-12-30T11:59:00Z'), now).$1, 'Almost ready');
+    expect(headline(at('preparing'), now).$1, 'In the kitchen');
+    expect(headline(at('ready'), now).$1, 'Ready to pick up');
+  });
 }

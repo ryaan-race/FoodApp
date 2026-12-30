@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import 'account.dart';
 import 'config.dart';
-import 'theme.dart';
+import 'food_art.dart';
+import 'kitchen.dart';
+import 'widgets.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({
@@ -89,45 +91,18 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final theme = Theme.of(context);
 
     if (customer != null) {
+      final colors = theme.colorScheme;
       return ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
-          const SizedBox(height: 16),
-          Center(
-            child: CircleAvatar(
-              radius: 40,
-              backgroundColor: Brand.orangeSoft,
-              child: Text(
-                (customer.name.isNotEmpty ? customer.name : customer.email).characters.first.toUpperCase(),
-                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Brand.orangeDark),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(customer.name.isEmpty ? 'Your account' : customer.name, style: theme.textTheme.headlineMedium),
-          ),
-          Center(
-            child: Text(customer.email, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
-          ),
-          const SizedBox(height: 28),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.verified_user_outlined),
-              title: Text('You are signed in'),
-              subtitle: Text('Your orders are linked to this account.'),
-            ),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
+          Text(customer.name.isEmpty ? 'Your account' : customer.name, style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 2),
+          Text(customer.email, style: TextStyle(color: colors.onSurfaceVariant, fontSize: 16)),
+          const SizedBox(height: 24),
+          const _KitchenCard(),
+          OutlinedButton(
             onPressed: _busy ? null : () => _run(service.signOut, 'Could not sign out fully. Try again.'),
-            icon: const Icon(Icons.logout),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-              foregroundColor: theme.colorScheme.onSurface,
-              side: BorderSide(color: theme.colorScheme.outlineVariant),
-            ),
-            label: const Text('Sign out'),
+            child: const Text('Sign out'),
           ),
         ],
       );
@@ -146,30 +121,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 8),
-                Center(
-                  child: Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(
-                      gradient: Brand.heroGradient,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Brand.orange.withValues(alpha: 0.35),
-                          blurRadius: 22,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
-                    ),
-                    child: const Center(child: Text('🍲', style: TextStyle(fontSize: 42))),
-                  ),
-                ),
-                const SizedBox(height: 18),
+                Center(child: Image.asset(foodArt('thali', isVeg: true), width: 132)),
+                const SizedBox(height: 16),
                 Text('Sign in to order', style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
                 const SizedBox(height: 8),
                 Text(
-                  'Browse the menu freely. Sign in or create an account to place your order and track it live.',
+                  'Anyone can see the menu. Sign in to order and follow your food.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant, height: 1.5),
                 ),
@@ -256,6 +213,37 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How to reach the kitchen, from the CRM's Kitchen page.
+class _KitchenCard extends ConsumerWidget {
+  const _KitchenCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kitchen = ref.watch(kitchenProvider).value?.kitchen;
+    final phone = kitchen?.phone ?? '';
+    if (kitchen == null || (phone.isEmpty && kitchen.address.isEmpty && kitchen.hours.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(kitchen.name, style: Theme.of(context).textTheme.titleMedium),
+              if (kitchen.address.isNotEmpty) Text(kitchen.address),
+              if (kitchen.hours.isNotEmpty) Text(kitchen.hours),
+              if (phone.isNotEmpty) ...[const SizedBox(height: 14), CallKitchen(phone)],
+            ],
           ),
         ),
       ),

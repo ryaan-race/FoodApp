@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
@@ -6,7 +7,6 @@ import 'cart.dart';
 import 'config.dart';
 import 'kitchen.dart';
 import 'menu.dart';
-import 'nav.dart';
 import 'order_pages.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -49,10 +49,10 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     final view = _view;
 
     if (menu == null) {
-      if (menuState?.offline ?? false) return const _Centered('Could not load the menu. Trying again…');
+      if (menuState?.offline ?? false) return const EmptyNote('Could not load the menu. Trying again…');
       if (!Config.isConnected) {
         return const _BrandScaffold(
-          child: _Centered('Test version. The menu will appear once a kitchen is connected.'),
+          child: EmptyNote('Test version. The menu will appear once a kitchen is connected.'),
         );
       }
       return const Center(
@@ -61,64 +61,79 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     }
 
     bool keep(Dish d) => !view.vegOnly || d.isVeg;
+    final kitchen = kitchenState?.kitchen;
     final searching = view.query.trim().isNotEmpty;
     final results = searching ? menu.search(view.query).where(keep).toList() : const <Dish>[];
     final specials = menu.dishes.where((d) => d.isSpecial && keep(d) && !d.isSoldOut).toList();
     final shownCategories = view.categoryId == null
         ? menu.categories
         : menu.categories.where((c) => c.id == view.categoryId).toList();
+    final sections = [
+      if (view.categoryId == null && specials.isNotEmpty) ("Today's specials", specials),
+      for (final category in shownCategories)
+        if (menu.dishesIn(category.id).where(keep).toList() case final list when list.isNotEmpty) (category.name, list),
+    ];
 
     return Stack(
       children: [
-        Column(
-          children: [
-            _TopBar(kitchen: kitchenState?.kitchen),
-            _SearchRow(view: view, onChanged: (v) => setState(() => _view = v)),
-            if (menuState?.offline ?? false) const _Banner('Showing the saved menu. Reconnecting…'),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 96),
-                children: [
-                  if (searching)
-                    ..._searchResults(results, view)
-                  else ...[
-                    if (kitchenState?.kitchen != null)
-                      _Hero(
-                        kitchen: kitchenState!.kitchen!,
-                        vegOnly: view.vegOnly,
-                        onVegChanged: (on) => setState(() => _view = view.copyWith(vegOnly: on)),
-                      ),
-                    _CategoryChips(
-                      categories: menu.categories,
-                      selected: view.categoryId,
-                      onSelected: (id) =>
-                          setState(() => _view = view.copyWith(categoryId: id, clearCategory: id == null)),
-                    ),
-                    if (view.categoryId == null && specials.isNotEmpty) _Specials(specials),
-                    for (final category in shownCategories)
-                      if (menu.dishesIn(category.id).where(keep).toList() case final list when list.isNotEmpty)
-                        _Section(category.name, list),
-                    if (shownCategories.every((c) => menu.dishesIn(c.id).where(keep).isEmpty))
-                      const _Centered('No dishes to show here right now.'),
-                  ],
-                ],
+        CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(child: _TopBar(kitchen: kitchen)),
+            if (kitchen != null && !searching)
+              SliverToBoxAdapter(
+                key: const ValueKey('hero'),
+                child: _Hero(
+                  kitchen: kitchen,
+                  // The kitchen's own best dish, not a stock picture.
+                  dish: specials.firstOrNull ?? menu.dishes.firstOrNull,
+                ),
               ),
+            // Keyed, so typing keeps its place when the hero goes away.
+            SliverToBoxAdapter(
+              key: const ValueKey('search'),
+              child: _SearchRow(view: view, onChanged: (v) => setState(() => _view = v)),
             ),
+            if (menuState?.offline ?? false)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: Notice('Showing the saved menu. Reconnecting…'),
+                ),
+              ),
+            if (searching)
+              results.isEmpty
+                  ? SliverToBoxAdapter(child: EmptyNote('Nothing matches "${view.query.trim()}".'))
+                  : _DishList(results)
+            else ...[
+              if (menu.categories.isNotEmpty)
+                PinnedHeaderSliver(
+                  child: _CategoryStrip(
+                    menu: menu,
+                    selected: view.categoryId,
+                    onSelected: (id) =>
+                        setState(() => _view = view.copyWith(categoryId: id, clearCategory: id == null)),
+                  ),
+                ),
+              for (final (title, dishes) in sections) ...[
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
+                  sliver: SliverToBoxAdapter(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+                ),
+                _DishList(dishes),
+              ],
+              if (sections.isEmpty) const SliverToBoxAdapter(child: EmptyNote('No dishes to show here right now.')),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
           ],
         ),
         const Align(alignment: Alignment.bottomCenter, child: CartBar()),
       ],
     );
   }
-
-  List<Widget> _searchResults(List<Dish> results, MenuView view) {
-    if (results.isEmpty) return [_Centered('Nothing matches "${view.query.trim()}".')];
-    return [const SizedBox(height: 8), for (final dish in results) DishCard(dish)];
-  }
 }
 
-/// A minimal scaffold-like wrapper so the test-version message still shows the
-/// brand strip at the top.
+/// Keeps the top bar visible on the test-version message.
 class _BrandScaffold extends StatelessWidget {
   const _BrandScaffold({required this.child});
   final Widget child;
@@ -138,81 +153,124 @@ class _TopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final name = kitchen?.name ?? 'Home Kitchen';
-    final open = kitchen?.isOpen ?? false;
+    final logo = dishPhotoUrl(kitchen?.logoPath);
+    final dark = ref.watch(themeProvider) == ThemeMode.dark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+      padding: const EdgeInsets.fromLTRB(20, 8, 10, 4),
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(gradient: Brand.heroGradient, shape: BoxShape.circle),
-            child: const Icon(Icons.soup_kitchen, color: Colors.white, size: 22),
-          ),
-          const SizedBox(width: 12),
+          if (logo != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: CachedNetworkImage(imageUrl: logo, width: 36, height: 36, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Text(
-                      'ORDER FROM',
-                      style: TextStyle(
-                        color: Brand.orange,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ],
+            child: Text(
+              kitchen?.name ?? 'Home Kitchen',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          if (kitchen != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: open ? Brand.green : theme.colorScheme.outline,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    open ? 'Open' : 'Closed',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      color: open ? Brand.greenDark : theme.colorScheme.outline,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           IconButton(
-            onPressed: () => ref.read(tabProvider.notifier).go(Tabs.account),
-            icon: const CircleAvatar(
-              radius: 18,
-              backgroundColor: Brand.orangeSoft,
-              child: Icon(Icons.person, color: Brand.orangeDark, size: 20),
-            ),
+            onPressed: () => ref.read(themeProvider.notifier).toggle(),
+            tooltip: dark ? 'Use light colours' : 'Use dark colours',
+            icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.kitchen, required this.dish});
+
+  final Kitchen kitchen;
+  final Dish? dish;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final open = kitchen.isOpen;
+    final statusColor = open ? colors.secondary : colors.error;
+    final closed = kitchen.closedMessage.isNotEmpty ? kitchen.closedMessage : 'Closed now';
+    return LayoutBuilder(
+      builder: (context, box) => ClipRect(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 208),
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              if (dish != null)
+                Positioned(
+                  right: -64,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: DishImage(
+                      name: dish!.name,
+                      isVeg: dish!.isVeg,
+                      url: dishPhotoUrl(dish!.photoPath),
+                      size: 206,
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 0, 12),
+                child: SizedBox(
+                  // Leaves the visible part of the plate clear.
+                  width: box.maxWidth - 178,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        kitchen.tagline.isNotEmpty ? kitchen.tagline : 'Cooked at home, today.',
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: Brand.condensed,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 36,
+                          height: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, right: 8),
+                            child: Icon(Icons.circle, size: 9, color: statusColor),
+                          ),
+                          Expanded(
+                            child: Text(
+                              open ? 'Open now' : closed,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, fontSize: 16),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (kitchen.hours.isNotEmpty)
+                        Text(
+                          kitchen.hours,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -226,139 +284,30 @@ class _SearchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-      child: SearchBar(
-        hintText: 'Search for dishes…',
-        leading: const Icon(Icons.search, color: Brand.orange),
-        onChanged: (q) => onChanged(view.copyWith(query: q)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.kitchen, required this.vegOnly, required this.onVegChanged});
-
-  final Kitchen kitchen;
-  final bool vegOnly;
-  final ValueChanged<bool> onVegChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final open = kitchen.isOpen;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 118,
-              width: double.infinity,
-              decoration: const BoxDecoration(gradient: Brand.heroGradient),
-              padding: const EdgeInsets.all(16),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 2,
-                    top: -2,
-                    child: Text(
-                      '🍲',
-                      style: TextStyle(
-                        fontSize: 56,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 10,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Text(
-                      kitchen.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.25),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (kitchen.tagline.isNotEmpty)
-                          Text(
-                            kitchen.tagline,
-                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                          ),
-                        _StatusPill(open: open, closedMessage: kitchen.closedMessage),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _VegToggle(value: vegOnly, onChanged: onVegChanged),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.open, required this.closedMessage});
-  final bool open;
-  final String closedMessage;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: open ? Brand.greenSoft : Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 4, 14, 8),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            open ? Icons.circle : Icons.schedule,
-            size: 9,
-            color: open ? Brand.green : Theme.of(context).colorScheme.outline,
+          Expanded(
+            child: SearchBar(
+              hintText: 'Search dishes',
+              leading: Icon(Icons.search, color: colors.onSurfaceVariant),
+              onChanged: (q) => onChanged(view.copyWith(query: q)),
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
+            ),
           ),
+          const SizedBox(width: 12),
+          const Text('Veg', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(width: 6),
-          Text(
-            open ? 'Open now' : (closedMessage.isNotEmpty ? closedMessage : 'Closed now'),
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
-              color: open ? Brand.greenDark : Theme.of(context).colorScheme.onSurfaceVariant,
+          Semantics(
+            label: 'Show only vegetarian dishes',
+            child: Switch(
+              value: view.vegOnly,
+              onChanged: (on) => onChanged(view.copyWith(vegOnly: on)),
+              activeThumbColor: colors.onSecondary,
+              activeTrackColor: colors.secondary,
             ),
           ),
         ],
@@ -367,322 +316,57 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-class _VegToggle extends StatelessWidget {
-  const _VegToggle({required this.value, required this.onChanged});
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'VEG',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Brand.greenDark),
-        ),
-        const SizedBox(width: 4),
-        Switch(
-          value: value,
-          onChanged: onChanged,
-          activeThumbColor: Colors.white,
-          activeTrackColor: Brand.green,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-      ],
-    );
-  }
-}
+/// The categories as small dishes in a row, which stay on screen.
+class _CategoryStrip extends StatelessWidget {
+  const _CategoryStrip({required this.menu, required this.selected, required this.onSelected});
 
-class _CategoryChips extends StatelessWidget {
-  const _CategoryChips({required this.categories, required this.selected, required this.onSelected});
-
-  final List<Category> categories;
+  final Menu menu;
   final String? selected;
   final ValueChanged<String?> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    if (categories.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: const Text('All'),
-              selected: selected == null,
-              onSelected: (_) => onSelected(null),
-            ),
-          ),
-          for (final c in categories)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(c.name),
-                selected: selected == c.id,
-                onSelected: (_) => onSelected(selected == c.id ? null : c.id),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Specials extends StatelessWidget {
-  const _Specials(this.dishes);
-
-  final List<Dish> dishes;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeader("Today's specials"),
-        SizedBox(
-          height: 198,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: dishes.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => _SpecialCard(dishes[i]),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SpecialCard extends ConsumerWidget {
-  const _SpecialCard(this.dish);
-
-  final Dish dish;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final cart = ref.read(cartProvider.notifier);
-    final quantity = ref.watch(cartProvider.select((c) => c.quantityOf(dish.id)));
-    return SizedBox(
-      width: 150,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                DishThumb(url: dishPhotoUrl(dish.photoPath), gradientKey: dish.id, width: 150, height: 104, radius: 0),
-                const Positioned(top: 8, left: 8, child: Pill('BESTSELLER', color: Brand.amber, filled: true)),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      VegMark(isVeg: dish.isVeg, size: 13),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          dish.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '₹${dish.price}',
-                          style: theme.textTheme.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _MiniAdd(
-                        dish: dish,
-                        quantity: quantity,
-                        onAdd: () => cart.add(dish),
-                        onRemove: () => cart.setQuantity(dish, quantity - 1),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniAdd extends StatelessWidget {
-  const _MiniAdd({required this.dish, required this.quantity, required this.onAdd, required this.onRemove});
-  final Dish dish;
-  final int quantity;
-  final VoidCallback onAdd;
-  final VoidCallback onRemove;
-  @override
-  Widget build(BuildContext context) {
-    if (quantity == 0) {
-      return InkWell(
-        onTap: onAdd,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: Brand.greenSoft,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFD6E9DF)),
-          ),
-          child: const Text(
-            'ADD',
-            style: TextStyle(color: Brand.greenDark, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 0.5),
-          ),
-        ),
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _sq(Icons.remove, onRemove),
-        SizedBox(
-          width: 22,
-          child: Text(
-            '$quantity',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
-        _sq(Icons.add, quantity >= 50 ? null : onAdd),
-      ],
-    );
-  }
-
-  Widget _sq(IconData icon, VoidCallback? onTap) => InkWell(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: Brand.green, borderRadius: BorderRadius.circular(6)),
-      child: Icon(icon, size: 16, color: Colors.white),
-    ),
-  );
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title, this.dishes);
-
-  final String title;
-  final List<Dish> dishes;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [SectionHeader(title), for (final dish in dishes) DishCard(dish)],
-    );
-  }
-}
-
-class DishCard extends ConsumerWidget {
-  const DishCard(this.dish, {super.key});
-
-  final Dish dish;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final url = dishPhotoUrl(dish.photoPath);
-    final quantity = ref.watch(cartProvider.select((c) => c.quantityOf(dish.id)));
-    final cart = ref.read(cartProvider.notifier);
-    return Opacity(
-      opacity: dish.isSoldOut ? 0.55 : 1,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final colors = Theme.of(context).colorScheme;
+    Widget bowl(String label, Dish? dish, {required bool on, required VoidCallback onTap}) => Semantics(
+      button: true,
+      selected: on,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: 84,
+          child: Column(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        VegMark(isVeg: dish.isVeg),
-                        if (dish.isSpecial && !dish.isSoldOut) ...[
-                          const SizedBox(width: 8),
-                          const Flexible(
-                            child: Text(
-                              '★ Bestseller',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: Color(0xFFDB7B00), fontWeight: FontWeight.w800, fontSize: 11.5),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(dish.name, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 3),
-                    Text('₹${dish.price}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    if (dish.description.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        dish.description,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
+              Container(
+                width: 68,
+                height: 68,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: on ? colors.primary : Colors.transparent, width: 2.5),
                 ),
-              ),
-              const SizedBox(width: 14),
-              SizedBox(
-                width: 112,
-                child: Column(
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        DishThumb(url: url, gradientKey: dish.id, size: 112),
-                        Positioned(
-                          bottom: -12,
-                          child: dish.isSoldOut
-                              ? const Pill('Sold out', color: Brand.nonVeg, filled: true)
-                              : _AddButton(
-                                  quantity: quantity,
-                                  onAdd: () => cart.add(dish),
-                                  onRemove: () => cart.setQuantity(dish, quantity - 1),
-                                ),
+                child: dish == null
+                    ? null
+                    : ClipOval(
+                        child: DishImage(
+                          name: dish.name,
+                          isVeg: dish.isVeg,
+                          url: dishPhotoUrl(dish.photoPath),
+                          size: 58,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                      ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  color: on ? colors.onSurface : colors.onSurfaceVariant,
                 ),
               ),
             ],
@@ -690,102 +374,114 @@ class DishCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-/// White pill "ADD" that becomes a −/qty/+ stepper, overlapping the photo.
-class _AddButton extends StatelessWidget {
-  const _AddButton({required this.quantity, required this.onAdd, required this.onRemove});
-
-  final int quantity;
-  final VoidCallback onAdd;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final shadow = [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 4))];
-    if (quantity == 0) {
-      return Material(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(11),
-        child: InkWell(
-          onTap: onAdd,
-          borderRadius: BorderRadius.circular(11),
-          child: Container(
-            width: 92,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: const Color(0xFFD6E9DF)),
-              boxShadow: shadow,
-            ),
-            child: const Text(
-              'ADD',
-              style: TextStyle(color: Brand.greenDark, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 1),
-            ),
-          ),
+    return ColoredBox(
+      color: colors.surface,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            bowl('All', menu.dishes.firstOrNull, on: selected == null, onTap: () => onSelected(null)),
+            for (final c in menu.categories)
+              bowl(
+                c.name,
+                menu.dishesIn(c.id).firstOrNull,
+                on: selected == c.id,
+                onTap: () => onSelected(selected == c.id ? null : c.id),
+              ),
+          ],
         ),
-      );
-    }
-    return Container(
-      width: 92,
-      decoration: BoxDecoration(color: Brand.green, borderRadius: BorderRadius.circular(11), boxShadow: shadow),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _StepIcon(Icons.remove, onRemove),
-          Text(
-            '$quantity',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
-          ),
-          _StepIcon(Icons.add, quantity >= 50 ? null : onAdd),
-        ],
       ),
     );
   }
 }
 
-class _StepIcon extends StatelessWidget {
-  const _StepIcon(this.icon, this.onTap);
-  final IconData icon;
-  final VoidCallback? onTap;
+class _DishList extends StatelessWidget {
+  const _DishList(this.dishes);
+
+  final List<Dish> dishes;
+
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-      child: Icon(icon, size: 16, color: Colors.white),
+  Widget build(BuildContext context) => SliverPadding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    sliver: SliverList.separated(
+      itemCount: dishes.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (_, i) => DishRow(dishes[i]),
     ),
   );
 }
 
-class _Banner extends StatelessWidget {
-  const _Banner(this.text);
+class DishRow extends ConsumerWidget {
+  const DishRow(this.dish, {super.key});
 
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-    );
-  }
-}
-
-class _Centered extends StatelessWidget {
-  const _Centered(this.text);
-
-  final String text;
+  final Dish dish;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final quantity = ref.watch(cartProvider.select((c) => c.quantityOf(dish.id)));
+    final cart = ref.read(cartProvider.notifier);
+    final image = DishImage(name: dish.name, isVeg: dish.isVeg, url: dishPhotoUrl(dish.photoPath));
     return Padding(
-      padding: const EdgeInsets.all(48),
-      child: Center(child: Text(text, textAlign: TextAlign.center)),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          dish.isSoldOut ? Opacity(opacity: 0.4, child: image) : image,
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: VegMark(isVeg: dish.isVeg),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(dish.name, style: theme.textTheme.titleMedium)),
+                  ],
+                ),
+                if (dish.description.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    dish.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant, height: 1.25),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(child: Text('₹${dish.price}', style: theme.textTheme.titleMedium)),
+                    if (dish.isSoldOut)
+                      SizedBox(
+                        height: 44,
+                        child: Center(
+                          child: Text(
+                            'Sold out',
+                            style: TextStyle(color: colors.error, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      )
+                    else
+                      AddButton(
+                        name: dish.name,
+                        quantity: quantity,
+                        onChanged: (q) => quantity == 0 ? cart.add(dish) : cart.setQuantity(dish, q),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
