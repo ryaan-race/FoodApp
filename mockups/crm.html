@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kitchen Admin — CRM Mockups</title>
+<style>
+  :root{
+    --orange:#FF5200;--green:#1BA672;--green-d:#13855B;--ink:#171A1F;--muted:#6B7280;
+    --line:#E7E9EE;--soft:#F6F7F9;--bg:#FFFFFF;--side:#121722;--side2:#1C2330;
+    --blue:#2F6BFF;--amber:#F59E0B;--red:#E5484D;
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+  body{background:#DCE0E8;font-family:var(--font);color:var(--ink);padding:40px;display:flex;flex-direction:column;gap:46px;align-items:center}
+  .wrap{display:flex;flex-direction:column;gap:14px}
+  .cap{font-size:15px;font-weight:600;color:#3A3F47}
+  .app{width:1440px;height:900px;background:var(--bg);border-radius:18px;overflow:hidden;display:flex;box-shadow:0 30px 70px rgba(20,24,40,.25);border:1px solid #C9CED9}
+  /* sidebar */
+  .side{width:244px;background:var(--side);color:#C8D0DE;flex:none;display:flex;flex-direction:column;padding:22px 14px}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 10px 22px}
+  .brand .lg{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#FF7A3D,#FF5200);display:flex;align-items:center;justify-content:center;font-size:22px}
+  .brand b{font-size:16px;color:#fff;font-weight:800;letter-spacing:.2px}
+  .brand small{display:block;color:#7B8599;font-size:11px;font-weight:600}
+  .nav{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+  .nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:11px;font-size:14px;font-weight:600;color:#AEB7C7}
+  .nav a .i{width:20px;text-align:center;font-size:16px}
+  .nav a.on{background:var(--side2);color:#fff;box-shadow:inset 3px 0 0 var(--orange)}
+  .nav a .bdg{margin-left:auto;background:var(--orange);color:#fff;font-size:11px;font-weight:800;padding:1px 8px;border-radius:9px}
+  .nav .grp{font-size:11px;color:#5E6678;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:16px 13px 7px}
+  .side .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 10px;border-top:1px solid #272F3E}
+  .side .me .av{width:34px;height:34px;border-radius:50%;background:#2F6BFF;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+  .side .me b{font-size:13px;color:#fff;display:block}.side .me small{font-size:11px;color:#7B8599}
+  /* main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .top{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 28px;gap:16px;flex:none}
+  .top h1{font-size:20px;font-weight:800}
+  .top .sub{font-size:13px;color:var(--muted);font-weight:500}
+  .top .sp{flex:1}
+  .top .tsearch{width:280px;height:40px;background:var(--soft);border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;gap:9px;padding:0 13px;color:var(--muted);font-size:13.5px}
+  .btn{height:40px;padding:0 16px;border-radius:11px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:#374151}
+  .btn.pri{background:var(--orange);color:#fff;border-color:var(--orange);box-shadow:0 4px 12px rgba(255,82,0,.25)}
+  .btn.gn{background:var(--green);color:#fff;border-color:var(--green)}
+  .content{flex:1;overflow:hidden;padding:24px 28px;background:#FBFCFD}
+  /* stat row */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .stat .k{font-size:12.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px}
+  .stat .v{font-size:26px;font-weight:800;margin-top:7px}
+  .stat .d{font-size:12px;font-weight:700;margin-top:4px}
+  .stat .d.up{color:var(--green)}.stat .d.dn{color:var(--red)}
+  .stat .ic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px}
+  /* orders board */
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;height:calc(100% - 110px)}
+  .lane{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+  .lane .lh{padding:14px 16px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line)}
+  .lane .lh .cnt{margin-left:auto;background:var(--soft);color:var(--muted);font-size:12px;font-weight:800;padding:2px 9px;border-radius:9px}
+  .ldot{width:9px;height:9px;border-radius:50%}
+  .ocards{padding:12px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .ocard{border:1px solid var(--line);border-radius:12px;padding:13px 14px;box-shadow:0 2px 6px rgba(0,0,0,.03)}
+  .ocard.new{border-left:4px solid var(--orange)}
+  .ocard .r1{display:flex;align-items:center;justify-content:space-between}
+  .ocard .onum{font-size:14px;font-weight:800}
+  .ocard .time{font-size:11.5px;color:var(--muted);font-weight:600}
+  .ocard .cust{font-size:12.5px;color:#374151;margin:6px 0 9px;font-weight:600}
+  .ocard .items{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .ocard .ft{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+  .ocard .amt{font-weight:800;font-size:14px}
+  .ocard .paidtag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;background:#EAF8F1;color:var(--green-d)}
+  .ocard .paidtag.due{background:#FFF4E5;color:#B45309}
+  .mini{margin-left:auto;display:flex;gap:7px}
+  .mini .b{font-size:12px;font-weight:800;padding:7px 12px;border-radius:9px;border:1px solid var(--line);color:#374151}
+  .mini .b.ok{background:var(--green);color:#fff;border-color:var(--green)}
+  .mini .b.no{background:#fff;color:var(--red);border-color:#F4C7C7}
+  .mini .b.nx{background:var(--orange);color:#fff;border-color:var(--orange)}
+  /* ---- panel generic ---- */
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .ph{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .ph h3{font-size:16px;font-weight:800}.ph .sp{flex:1}
+  /* menu table */
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:12px 20px;background:var(--soft);border-bottom:1px solid var(--line)}
+  td{padding:13px 20px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+  .drag{color:#C4CAD4;font-size:16px;cursor:grab}
+  .mthumb{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px}
+  .mname{font-weight:700;font-size:14px}.mcat{font-size:12px;color:var(--muted);margin-top:2px}
+  .vmark{width:16px;height:16px;border:1.5px solid var(--green);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+  .vmark::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .tog{width:40px;height:23px;border-radius:12px;background:#D3D8E0;position:relative;display:inline-block;vertical-align:middle}
+  .tog::after{content:"";position:absolute;width:19px;height:19px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+  .tog.on{background:var(--green)}.tog.on::after{left:19px}
+  .tog.sp.on{background:var(--amber)}
+  .tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px}
+  .tag.live{background:#EAF8F1;color:var(--green-d)}.tag.hid{background:#F1F2F4;color:#6B7280}.tag.sold{background:#FDECEC;color:var(--red)}
+  .rowact{color:var(--muted);font-size:17px;letter-spacing:2px}
+  /* upload modal */
+  .overlay{position:absolute;inset:0;background:rgba(17,20,30,.45);display:flex;align-items:center;justify-content:center}
+  .modal{width:520px;background:#fff;border-radius:18px;box-shadow:0 30px 70px rgba(0,0,0,.35);overflow:hidden}
+  .modal .mh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .modal .mh h3{font-size:17px;font-weight:800}.modal .mh .x{margin-left:auto;color:var(--muted);font-size:20px}
+  .modal .mb{padding:22px}
+  .drop{border:2px dashed #CBD2DE;border-radius:14px;padding:30px;text-align:center;background:var(--soft)}
+  .drop .ic{font-size:40px}
+  .drop b{display:block;font-size:15px;margin-top:10px}
+  .drop p{font-size:12.5px;color:var(--muted);margin-top:5px}
+  .drop .pick{display:inline-block;margin-top:14px;background:var(--orange);color:#fff;font-weight:700;font-size:13px;padding:9px 18px;border-radius:10px}
+  .preview{margin-top:18px;display:flex;gap:14px;align-items:center}
+  .preview .pv{width:88px;height:88px;border-radius:12px;background:linear-gradient(135deg,#FFE4C4,#FFC98A);display:flex;align-items:center;justify-content:center;font-size:40px}
+  .preview .meta{font-size:12.5px;color:var(--muted)}
+  .preview .meta b{color:var(--ink);font-size:13.5px;display:block;margin-bottom:4px}
+  .prog{height:7px;background:#EBEEF3;border-radius:4px;margin-top:9px;overflow:hidden}.prog i{display:block;height:100%;width:74%;background:var(--green);border-radius:4px}
+  .field{margin-top:16px}
+  .field label{font-size:12.5px;font-weight:700;color:#374151;display:block;margin-bottom:7px}
+  .inp{height:42px;border:1px solid var(--line);border-radius:10px;padding:0 13px;font-size:13.5px;display:flex;align-items:center;color:#374151}
+  .modal .mf{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+  /* settings form */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .card h4{font-size:14px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .card .hint{font-size:12px;color:var(--muted);margin-bottom:16px}
+  .f{margin-bottom:15px}
+  .f label{font-size:12.5px;font-weight:700;color:#374151;display:block;margin-bottom:7px}
+  .logo-up{display:flex;align-items:center;gap:14px}
+  .logo-prev{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#FF7A3D,#FF5200);display:flex;align-items:center;justify-content:center;font-size:32px}
+  .hours .hr{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--soft)}
+  .hours .day{width:46px;font-size:13px;font-weight:700}
+  .hours .tm{font-size:13px;color:#374151;background:var(--soft);padding:6px 12px;border-radius:8px}
+  .hours .closed{color:var(--red);font-weight:700;font-size:12.5px}
+  .two{display:flex;gap:10px}.two .inp{flex:1}
+  .switchrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--soft)}
+  .switchrow .tx b{font-size:13.5px}.switchrow .tx p{font-size:12px;color:var(--muted);margin-top:2px}
+  .switchrow .tog{margin-left:auto}
+  /* users */
+  .uav{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+  .role{font-size:11.5px;font-weight:800;padding:4px 11px;border-radius:9px}
+  .role.owner{background:#EEF2FF;color:#4338CA}.role.admin{background:#EAF8F1;color:var(--green-d)}.role.staff{background:#FFF4E5;color:#B45309}
+  .mfa{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+  .mfa.on{color:var(--green-d)}.mfa.off{color:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- ======== CRM A: ORDERS DASHBOARD ======== -->
+<div class="wrap">
+  <div class="cap">CRM 1 · Orders Dashboard (live board)</div>
+  <div class="app" id="crm_orders">
+    <aside class="side">
+      <div class="brand"><div class="lg">🍲</div><div><b>Kitchen Admin</b><small>My Home Kitchen</small></div></div>
+      <nav class="nav">
+        <a><span class="i">▦</span>Dashboard</a>
+        <a class="on"><span class="i">🧾</span>Orders<span class="bdg">3</span></a>
+        <a><span class="i">🍽️</span>Menu</a>
+        <a><span class="i">💬</span>Reviews</a>
+        <div class="grp">Settings</div>
+        <a><span class="i">🏪</span>Company</a>
+        <a><span class="i">👥</span>Users</a>
+        <a><span class="i">🔔</span>Notifications</a>
+      </nav>
+      <div class="me"><div class="av">R</div><div><b>Rajesh</b><small>Owner · MFA on</small></div></div>
+    </aside>
+    <div class="main">
+      <div class="top"><div><h1>Live Orders</h1><div class="sub">Tuesday, 29 Dec · updates in real time</div></div>
+        <div class="sp"></div>
+        <button class="btn">🔊 Sound on</button>
+        <button class="btn">🖨️ Print queue</button>
+        <button class="btn pri">● Kitchen Open</button>
+      </div>
+      <div class="content">
+        <div class="stats">
+          <div class="stat"><div class="k"><span class="ic" style="background:#FFF1EA">🧾</span>Orders today</div><div class="v">24</div><div class="d up">▲ 18% vs yesterday</div></div>
+          <div class="stat"><div class="k"><span class="ic" style="background:#EAF8F1">💰</span>Revenue today</div><div class="v">₹6,840</div><div class="d up">▲ 12%</div></div>
+          <div class="stat"><div class="k"><span class="ic" style="background:#FFF4E5">⏱️</span>Avg prep time</div><div class="v">26 min</div><div class="d dn">▲ 3 min</div></div>
+          <div class="stat"><div class="k"><span class="ic" style="background:#EEF2FF">⭐</span>Rating</div><div class="v">4.8</div><div class="d up">128 reviews</div></div>
+        </div>
+        <div class="board">
+          <div class="lane"><div class="lh"><span class="ldot" style="background:var(--orange)"></span>New<span class="cnt">2</span></div>
+            <div class="ocards">
+              <div class="ocard new"><div class="r1"><span class="onum">#1042</span><span class="time">just now</span></div>
+                <div class="cust">Rahul S. · 🛵 Delivery · 2.1 km</div>
+                <div class="items">1× Veg Thali, 1× Paneer Butter Masala, 2× Butter Naan</div>
+                <div class="ft"><span class="amt">₹443</span><span class="paidtag due">UPI · pending</span>
+                  <span class="mini"><span class="b no">Reject</span><span class="b ok">Accept</span></span></div></div>
+              <div class="ocard new"><div class="r1"><span class="onum">#1041</span><span class="time">2 min</span></div>
+                <div class="cust">Anita M. · 🏃 Pickup</div>
+                <div class="items">1× Veg Biryani, 1× Gulab Jamun</div>
+                <div class="ft"><span class="amt">₹210</span><span class="paidtag">Cash</span>
+                  <span class="mini"><span class="b no">Reject</span><span class="b ok">Accept</span></span></div></div>
+            </div></div>
+          <div class="lane"><div class="lh"><span class="ldot" style="background:var(--amber)"></span>Preparing<span class="cnt">1</span></div>
+            <div class="ocards">
+              <div class="ocard"><div class="r1"><span class="onum">#1040</span><span class="time">8 min</span></div>
+                <div class="cust">Vikram P. · 🛵 Delivery · 1.4 km</div>
+                <div class="items">2× Masala Dosa, 1× Filter Coffee</div>
+                <div class="ft"><span class="amt">₹230</span><span class="paidtag">Paid · UPI</span>
+                  <span class="mini"><span class="b nx">Mark Ready →</span></span></div></div>
+            </div></div>
+          <div class="lane"><div class="lh"><span class="ldot" style="background:var(--green)"></span>Ready / Out<span class="cnt">1</span></div>
+            <div class="ocards">
+              <div class="ocard"><div class="r1"><span class="onum">#1039</span><span class="time">18 min</span></div>
+                <div class="cust">Sneha K. · 🛵 Out for delivery</div>
+                <div class="items">1× Chole Bhature, 1× Lassi</div>
+                <div class="ft"><span class="amt">₹160</span><span class="paidtag">Paid</span>
+                  <span class="mini"><span class="b ok">Delivered ✓</span></span></div></div>
+            </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== CRM B: MENU + IMAGE UPLOAD ======== -->
+<div class="wrap">
+  <div class="cap">CRM 2 · Menu management + photo upload</div>
+  <div class="app" id="crm_menu" style="position:relative">
+    <aside class="side">
+      <div class="brand"><div class="lg">🍲</div><div><b>Kitchen Admin</b><small>My Home Kitchen</small></div></div>
+      <nav class="nav">
+        <a><span class="i">▦</span>Dashboard</a>
+        <a><span class="i">🧾</span>Orders<span class="bdg">3</span></a>
+        <a class="on"><span class="i">🍽️</span>Menu</a>
+        <a><span class="i">💬</span>Reviews</a>
+        <div class="grp">Settings</div>
+        <a><span class="i">🏪</span>Company</a>
+        <a><span class="i">👥</span>Users</a>
+        <a><span class="i">🔔</span>Notifications</a>
+      </nav>
+      <div class="me"><div class="av">R</div><div><b>Rajesh</b><small>Owner · MFA on</small></div></div>
+    </aside>
+    <div class="main">
+      <div class="top"><div><h1>Menu</h1><div class="sub">6 categories · 10 dishes · drag to reorder</div></div>
+        <div class="sp"></div>
+        <button class="btn">＋ Category</button>
+        <button class="btn pri">＋ Add dish</button>
+      </div>
+      <div class="content">
+        <div class="panel">
+          <div class="ph"><h3>Thalis &amp; Main Course</h3><div class="sp"></div>
+            <div class="tsearch" style="width:220px">🔎 Search dishes…</div></div>
+          <table>
+            <thead><tr><th style="width:36px"></th><th>Dish</th><th>Price</th><th>Veg</th><th>Special</th><th>Sold out</th><th>Status</th><th style="width:40px"></th></tr></thead>
+            <tbody>
+              <tr><td><span class="drag">⠿</span></td>
+                <td><div style="display:flex;align-items:center;gap:13px"><div class="mthumb" style="background:linear-gradient(135deg,#FFE4C4,#FFC98A)">🍛</div><div><div class="mname">Special Veg Thali</div><div class="mcat">Thalis</div></div></div></td>
+                <td style="font-weight:700">₹140</td><td><span class="vmark"></span></td>
+                <td><span class="tog sp on"></span></td><td><span class="tog"></span></td>
+                <td><span class="tag live">● Live</span></td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><span class="drag">⠿</span></td>
+                <td><div style="display:flex;align-items:center;gap:13px"><div class="mthumb" style="background:linear-gradient(135deg,#E6F0C9,#C6E08E)">🧆</div><div><div class="mname">Paneer Butter Masala</div><div class="mcat">Main Course</div></div></div></td>
+                <td style="font-weight:700">₹180</td><td><span class="vmark"></span></td>
+                <td><span class="tog sp on"></span></td><td><span class="tog"></span></td>
+                <td><span class="tag live">● Live</span></td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><span class="drag">⠿</span></td>
+                <td><div style="display:flex;align-items:center;gap:13px"><div class="mthumb" style="background:var(--soft);font-size:18px;color:#B6BDC9">📷</div><div><div class="mname">Veg Biryani</div><div class="mcat">Main Course · <span style="color:var(--amber);font-weight:700">add photo</span></div></div></div></td>
+                <td style="font-weight:700">₹150</td><td><span class="vmark"></span></td>
+                <td><span class="tog sp"></span></td><td><span class="tog"></span></td>
+                <td><span class="tag live">● Live</span></td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><span class="drag">⠿</span></td>
+                <td><div style="display:flex;align-items:center;gap:13px"><div class="mthumb" style="background:linear-gradient(135deg,#FFF0C2,#FFD95E)">🥟</div><div><div class="mname">Chole Bhature</div><div class="mcat">Starters</div></div></div></td>
+                <td style="font-weight:700">₹110</td><td><span class="vmark"></span></td>
+                <td><span class="tog sp"></span></td><td><span class="tog on"></span></td>
+                <td><span class="tag sold">Sold out</span></td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><span class="drag">⠿</span></td>
+                <td><div style="display:flex;align-items:center;gap:13px"><div class="mthumb" style="background:linear-gradient(135deg,#E3D7FF,#C4AEF5)">🍮</div><div><div class="mname">Gulab Jamun (2 pcs)</div><div class="mcat">Desserts</div></div></div></td>
+                <td style="font-weight:700">₹60</td><td><span class="vmark"></span></td>
+                <td><span class="tog sp"></span></td><td><span class="tog"></span></td>
+                <td><span class="tag hid">Hidden</span></td><td><span class="rowact">⋯</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- upload modal overlay -->
+    <div class="overlay">
+      <div class="modal">
+        <div class="mh"><h3>Edit dish · Veg Biryani</h3><span class="x">✕</span></div>
+        <div class="mb">
+          <div class="drop"><div class="ic">🖼️</div><b>Drag a photo here, or browse</b>
+            <p>JPG or PNG · we auto-compress to fast-loading WebP</p><span class="pick">Choose photo</span></div>
+          <div class="preview"><div class="pv">🍚</div>
+            <div class="meta"><b>veg-biryani.jpg</b>1.8 MB → 142 KB WebP · 1080×1080
+              <div class="prog"><i></i></div></div></div>
+          <div class="field"><label>Dish name</label><div class="inp">Veg Biryani</div></div>
+          <div class="field"><label>Price (₹)</label><div class="inp">150</div></div>
+        </div>
+        <div class="mf"><button class="btn">Cancel</button><button class="btn gn">Save dish</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== CRM C: COMPANY SETTINGS ======== -->
+<div class="wrap">
+  <div class="cap">CRM 3 · Company settings</div>
+  <div class="app" id="crm_company">
+    <aside class="side">
+      <div class="brand"><div class="lg">🍲</div><div><b>Kitchen Admin</b><small>My Home Kitchen</small></div></div>
+      <nav class="nav">
+        <a><span class="i">▦</span>Dashboard</a>
+        <a><span class="i">🧾</span>Orders<span class="bdg">3</span></a>
+        <a><span class="i">🍽️</span>Menu</a>
+        <a><span class="i">💬</span>Reviews</a>
+        <div class="grp">Settings</div>
+        <a class="on"><span class="i">🏪</span>Company</a>
+        <a><span class="i">👥</span>Users</a>
+        <a><span class="i">🔔</span>Notifications</a>
+      </nav>
+      <div class="me"><div class="av">R</div><div><b>Rajesh</b><small>Owner · MFA on</small></div></div>
+    </aside>
+    <div class="main">
+      <div class="top"><div><h1>Company settings</h1><div class="sub">Business profile, hours, delivery &amp; payments</div></div>
+        <div class="sp"></div><button class="btn">Discard</button><button class="btn pri">Save changes</button></div>
+      <div class="content" style="overflow:hidden">
+        <div class="grid2">
+          <div class="card">
+            <h4>🏪 Business profile</h4><div class="hint">Shown at the top of the customer app.</div>
+            <div class="f"><label>Kitchen logo</label><div class="logo-up"><div class="logo-prev">🍲</div><button class="btn">Upload logo</button></div></div>
+            <div class="f"><label>Kitchen name</label><div class="inp">My Home Kitchen</div></div>
+            <div class="f"><label>Tagline</label><div class="inp">Fresh home-cooked meals, made to order</div></div>
+            <div class="f"><label>Address</label><div class="inp">221B, MG Road, Bengaluru 560001</div></div>
+            <div class="f"><label>Contact phone</label><div class="inp">+91 98XXX XXX21</div></div>
+          </div>
+          <div class="card">
+            <h4>🕑 Opening hours</h4><div class="hint">Orders are only accepted while open.</div>
+            <div class="hours">
+              <div class="hr"><span class="day">Mon</span><span class="tm">11:00 – 22:00</span><span class="tog on" style="margin-left:auto"></span></div>
+              <div class="hr"><span class="day">Tue</span><span class="tm">11:00 – 22:00</span><span class="tog on" style="margin-left:auto"></span></div>
+              <div class="hr"><span class="day">Wed</span><span class="tm">11:00 – 22:00</span><span class="tog on" style="margin-left:auto"></span></div>
+              <div class="hr"><span class="day">Thu</span><span class="tm">11:00 – 22:00</span><span class="tog on" style="margin-left:auto"></span></div>
+              <div class="hr"><span class="day">Fri</span><span class="tm">11:00 – 23:00</span><span class="tog on" style="margin-left:auto"></span></div>
+              <div class="hr"><span class="day">Sun</span><span class="closed">Closed</span><span class="tog" style="margin-left:auto"></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h4>🛵 Delivery &amp; orders</h4><div class="hint">Controls how customers can order.</div>
+            <div class="f"><label>Delivery radius</label><div class="two"><div class="inp">5 km</div><div class="inp">₹25 base fee</div></div></div>
+            <div class="f"><label>Minimum order value</label><div class="inp">₹100</div></div>
+            <div class="switchrow"><div class="tx"><b>Home delivery</b><p>Deliver within radius</p></div><span class="tog on"></span></div>
+            <div class="switchrow"><div class="tx"><b>Self pickup</b><p>Customers collect from kitchen</p></div><span class="tog on"></span></div>
+            <div class="switchrow" style="border:none"><div class="tx"><b>Pre-orders</b><p>Accept orders for later slots</p></div><span class="tog"></span></div>
+          </div>
+          <div class="card">
+            <h4>💳 Payments</h4><div class="hint">How customers pay you.</div>
+            <div class="f"><label>UPI ID</label><div class="inp">myhomekitchen@upi</div></div>
+            <div class="switchrow"><div class="tx"><b>Cash on delivery</b><p>Collect cash on handover</p></div><span class="tog on"></span></div>
+            <div class="switchrow"><div class="tx"><b>UPI / QR</b><p>Show your UPI QR at checkout</p></div><span class="tog on"></span></div>
+            <div class="switchrow" style="border:none"><div class="tx"><b>Online gateway</b><p>Cards &amp; netbanking (optional, later)</p></div><span class="tog"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== CRM D: USERS ======== -->
+<div class="wrap">
+  <div class="cap">CRM 4 · User management &amp; roles</div>
+  <div class="app" id="crm_users">
+    <aside class="side">
+      <div class="brand"><div class="lg">🍲</div><div><b>Kitchen Admin</b><small>My Home Kitchen</small></div></div>
+      <nav class="nav">
+        <a><span class="i">▦</span>Dashboard</a>
+        <a><span class="i">🧾</span>Orders<span class="bdg">3</span></a>
+        <a><span class="i">🍽️</span>Menu</a>
+        <a><span class="i">💬</span>Reviews</a>
+        <div class="grp">Settings</div>
+        <a><span class="i">🏪</span>Company</a>
+        <a class="on"><span class="i">👥</span>Users</a>
+        <a><span class="i">🔔</span>Notifications</a>
+      </nav>
+      <div class="me"><div class="av">R</div><div><b>Rajesh</b><small>Owner · MFA on</small></div></div>
+    </aside>
+    <div class="main">
+      <div class="top"><div><h1>Team &amp; access</h1><div class="sub">Who can sign in to the admin console</div></div>
+        <div class="sp"></div><button class="btn pri">＋ Invite user</button></div>
+      <div class="content">
+        <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat"><div class="k"><span class="ic" style="background:#EEF2FF">👥</span>Team members</div><div class="v">4</div></div>
+          <div class="stat"><div class="k"><span class="ic" style="background:#EAF8F1">🔐</span>MFA enabled</div><div class="v">3 / 4</div><div class="d up">Required for admins</div></div>
+          <div class="stat"><div class="k"><span class="ic" style="background:#FFF4E5">✉️</span>Pending invites</div><div class="v">1</div></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><h3>Members</h3></div>
+          <table>
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>2-factor</th><th>Last active</th><th style="width:40px"></th></tr></thead>
+            <tbody>
+              <tr><td><div style="display:flex;align-items:center;gap:12px"><div class="uav" style="background:#2F6BFF">R</div><div class="mname">Rajesh (You)</div></div></td>
+                <td style="color:var(--muted)">rajesh@…</td><td><span class="role owner">Owner</span></td>
+                <td><span class="mfa on">🔒 Enabled</span></td><td style="color:var(--muted)">now</td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:12px"><div class="uav" style="background:#1BA672">P</div><div class="mname">Priya Nair</div></div></td>
+                <td style="color:var(--muted)">priya@…</td><td><span class="role admin">Admin</span></td>
+                <td><span class="mfa on">🔒 Enabled</span></td><td style="color:var(--muted)">12 min ago</td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:12px"><div class="uav" style="background:#F59E0B">K</div><div class="mname">Karan Mehta</div></div></td>
+                <td style="color:var(--muted)">karan@…</td><td><span class="role staff">Kitchen staff</span></td>
+                <td><span class="mfa on">🔒 Enabled</span></td><td style="color:var(--muted)">1 hr ago</td><td><span class="rowact">⋯</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:12px"><div class="uav" style="background:#9CA3AF">A</div><div class="mname">Amit (delivery)</div></div></td>
+                <td style="color:var(--muted)">amit@…</td><td><span class="role staff">Delivery</span></td>
+                <td><span class="mfa off">⚠ Not set</span></td><td style="color:var(--muted)">yesterday</td><td><span class="rowact">⋯</span></td></tr>
+              <tr style="background:#FFFBF5"><td><div style="display:flex;align-items:center;gap:12px"><div class="uav" style="background:#D1D5DB;color:#6B7280">?</div><div class="mname" style="color:var(--muted)">Invited</div></div></td>
+                <td style="color:var(--muted)">newcook@…</td><td><span class="role staff">Kitchen staff</span></td>
+                <td><span class="mfa off">pending</span></td><td style="color:var(--muted)">invite sent</td><td><span class="rowact">⋯</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:14px;display:flex;gap:22px">
+          <span><b style="color:var(--ink)">Owner</b> — full access, billing &amp; users</span>
+          <span><b style="color:var(--ink)">Admin</b> — menu, orders, settings</span>
+          <span><b style="color:var(--ink)">Kitchen staff</b> — orders only</span>
+          <span><b style="color:var(--ink)">Delivery</b> — assigned deliveries</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body></html>
