@@ -1,6 +1,6 @@
-# Home Kitchen
+# Deepu Kitchen
 
-A food ordering app for one home kitchen, and the admin CRM that runs it.
+A food ordering app for Deepu Kitchen, a home kitchen, and the admin CRM that runs it.
 
 | Folder | What it is |
 | --- | --- |

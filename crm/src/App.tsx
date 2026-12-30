@@ -63,7 +63,7 @@ function Gate({ db }: { db: SupabaseClient }) {
       </Card>
     );
   }
-  if (!access) return <Card title="Kitchen Admin"><p role="status">Loading…</p></Card>;
+  if (!access) return <Card title="Deepu Kitchen"><p role="status">Loading…</p></Card>;
 
   switch (access.step) {
     case 'signed-out':

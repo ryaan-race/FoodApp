@@ -27,7 +27,7 @@ export function SignInForm({ db, onDone }: StepProps) {
   };
 
   return (
-    <Card title="Kitchen Admin">
+    <Card title="Deepu Kitchen">
       <form onSubmit={submit}>
         <label>
           Email
@@ -61,7 +61,7 @@ export function EnrollForm({ db, onDone, onSignOut }: SignedInStepProps) {
         const { error: removeError } = await db.auth.mfa.unenroll({ factorId: old.id });
         if (removeError) throw removeError;
       }
-      const { data, error: enrollError } = await db.auth.mfa.enroll({ factorType: 'totp', issuer: 'Kitchen Admin' });
+      const { data, error: enrollError } = await db.auth.mfa.enroll({ factorType: 'totp', issuer: 'Deepu Kitchen' });
       if (enrollError) throw enrollError;
       setFactor({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
     } catch {

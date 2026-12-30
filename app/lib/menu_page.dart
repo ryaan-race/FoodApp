@@ -13,15 +13,15 @@ import 'widgets.dart';
 
 /// What the customer is filtering the menu by.
 class MenuView {
-  const MenuView({this.query = '', this.vegOnly = false, this.categoryId});
+  const MenuView({this.query = '', this.type = FoodType.all, this.categoryId});
 
   final String query;
-  final bool vegOnly;
+  final FoodType type;
   final String? categoryId;
 
-  MenuView copyWith({String? query, bool? vegOnly, String? categoryId, bool clearCategory = false}) => MenuView(
+  MenuView copyWith({String? query, FoodType? type, String? categoryId, bool clearCategory = false}) => MenuView(
     query: query ?? this.query,
-    vegOnly: vegOnly ?? this.vegOnly,
+    type: type ?? this.type,
     categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
   );
 }
@@ -45,10 +45,10 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   Widget build(BuildContext context) {
     final menuState = ref.watch(menuProvider).value;
     final kitchenState = ref.watch(kitchenProvider).value;
-    final menu = menuState?.menu;
+    final fullMenu = menuState?.menu;
     final view = _view;
 
-    if (menu == null) {
+    if (fullMenu == null) {
       if (menuState?.offline ?? false) return const EmptyNote('Could not load the menu. Trying again…');
       if (!Config.isConnected) {
         return const _BrandScaffold(
@@ -60,18 +60,17 @@ class _MenuPageState extends ConsumerState<MenuPage> {
       );
     }
 
-    bool keep(Dish d) => !view.vegOnly || d.isVeg;
+    final menu = fullMenu.ofType(view.type);
+    final categoryId = menu.categories.any((c) => c.id == view.categoryId) ? view.categoryId : null;
     final kitchen = kitchenState?.kitchen;
     final searching = view.query.trim().isNotEmpty;
-    final results = searching ? menu.search(view.query).where(keep).toList() : const <Dish>[];
-    final specials = menu.dishes.where((d) => d.isSpecial && keep(d) && !d.isSoldOut).toList();
-    final shownCategories = view.categoryId == null
-        ? menu.categories
-        : menu.categories.where((c) => c.id == view.categoryId).toList();
+    final results = searching ? menu.search(view.query) : const <Dish>[];
+    final specials = menu.dishes.where((d) => d.isSpecial && !d.isSoldOut).toList();
     final sections = [
-      if (view.categoryId == null && specials.isNotEmpty) ("Today's specials", specials),
-      for (final category in shownCategories)
-        if (menu.dishesIn(category.id).where(keep).toList() case final list when list.isNotEmpty) (category.name, list),
+      if (categoryId == null && specials.isNotEmpty) ("Today's specials", specials),
+      for (final category in menu.categories)
+        if (categoryId == null || category.id == categoryId)
+          if (menu.dishesIn(category.id) case final list when list.isNotEmpty) (category.name, list),
     ];
 
     return Stack(
@@ -110,7 +109,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 PinnedHeaderSliver(
                   child: _CategoryStrip(
                     menu: menu,
-                    selected: view.categoryId,
+                    selected: categoryId,
                     onSelected: (id) =>
                         setState(() => _view = view.copyWith(categoryId: id, clearCategory: id == null)),
                   ),
@@ -154,21 +153,29 @@ class _TopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logo = dishPhotoUrl(kitchen?.logoPath);
+    final ours = Image.asset('assets/logo.png', width: 38, height: 38, excludeFromSemantics: true);
     final dark = ref.watch(themeProvider) == ThemeMode.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 10, 4),
       child: Row(
         children: [
-          if (logo != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: CachedNetworkImage(imageUrl: logo, width: 36, height: 36, fit: BoxFit.cover),
-            ),
-            const SizedBox(width: 10),
-          ],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: logo == null
+                ? ours
+                : CachedNetworkImage(
+                    imageUrl: logo,
+                    width: 38,
+                    height: 38,
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => ours,
+                    errorWidget: (_, _, _) => ours,
+                  ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              kitchen?.name ?? 'Home Kitchen',
+              kitchen?.name ?? 'Deepu Kitchen',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium,
@@ -286,32 +293,84 @@ class _SearchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 14, 8),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Column(
         children: [
-          Expanded(
-            child: SearchBar(
-              hintText: 'Search dishes',
-              leading: Icon(Icons.search, color: colors.onSurfaceVariant),
-              onChanged: (q) => onChanged(view.copyWith(query: q)),
-              constraints: const BoxConstraints(minHeight: 50),
-              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
-            ),
+          SearchBar(
+            hintText: 'Search dishes',
+            leading: Icon(Icons.search, color: colors.onSurfaceVariant),
+            onChanged: (q) => onChanged(view.copyWith(query: q)),
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
           ),
-          const SizedBox(width: 12),
-          const Text('Veg', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          const SizedBox(width: 6),
-          Semantics(
-            label: 'Show only vegetarian dishes',
-            child: Switch(
-              value: view.vegOnly,
-              onChanged: (on) => onChanged(view.copyWith(vegOnly: on)),
-              activeThumbColor: colors.onSecondary,
-              activeTrackColor: colors.secondary,
-            ),
+          const SizedBox(height: 10),
+          _TypeSwitch(
+            selected: view.type,
+            onSelected: (type) => onChanged(view.copyWith(type: type)),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// All, veg or non-veg: three equal parts of one bar.
+class _TypeSwitch extends StatelessWidget {
+  const _TypeSwitch({required this.selected, required this.onSelected});
+
+  final FoodType selected;
+  final ValueChanged<FoodType> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget part(FoodType type, String label) {
+      final on = type == selected;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: Material(
+            color: on ? colors.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              onTap: () => onSelected(type),
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (type != FoodType.all) ...[
+                      ExcludeSemantics(child: VegMark(isVeg: type == FoodType.veg, size: 14)),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: on ? colors.onSurface : colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(13)),
+      child: Row(children: [part(FoodType.all, 'All'), part(FoodType.veg, 'Veg'), part(FoodType.nonVeg, 'Non-veg')]),
     );
   }
 }
@@ -435,26 +494,7 @@ class DishRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: VegMark(isVeg: dish.isVeg),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(dish.name, style: theme.textTheme.titleMedium)),
-                  ],
-                ),
-                if (dish.description.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    dish.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant, height: 1.25),
-                  ),
-                ],
+                _DishText(dish),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -482,6 +522,61 @@ class DishRow extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Name and description in three lines at most, so every row is the same
+/// height: a name that needs two lines leaves one for the description.
+class _DishText extends StatelessWidget {
+  const _DishText(this.dish);
+
+  final Dish dish;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final name = theme.textTheme.titleMedium!.copyWith(height: 1.2);
+    final about = theme.textTheme.bodyMedium!.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.25);
+    const markWidth = 23.0;
+    return LayoutBuilder(
+      builder: (context, box) {
+        TextPainter measure(String text, TextStyle style) => TextPainter(
+          text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        )..layout(maxWidth: box.maxWidth - markWidth);
+        final title = measure(dish.name, name);
+        final wraps = title.computeLineMetrics().length > 1;
+        final height = title.preferredLineHeight + 3 + 2 * measure('x', about).preferredLineHeight + 4;
+        title.dispose();
+        return ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: VegMark(isVeg: dish.isVeg),
+                  ),
+                  const SizedBox(width: markWidth - 15),
+                  Expanded(
+                    child: Text(dish.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: name),
+                  ),
+                ],
+              ),
+              if (dish.description.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(dish.description, maxLines: wraps ? 1 : 2, overflow: TextOverflow.ellipsis, style: about),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

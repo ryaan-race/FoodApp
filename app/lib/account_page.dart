@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import 'account.dart';
 import 'config.dart';
-import 'food_art.dart';
 import 'kitchen.dart';
 import 'widgets.dart';
 
@@ -104,6 +103,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             onPressed: _busy ? null : () => _run(service.signOut, 'Could not sign out fully. Try again.'),
             child: const Text('Sign out'),
           ),
+          const SizedBox(height: 20),
+          const _Version(),
         ],
       );
     }
@@ -121,7 +122,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: Image.asset(foodArt('thali', isVeg: true), width: 132)),
+                Center(child: Image.asset('assets/logo.png', width: 96, excludeFromSemantics: true)),
                 const SizedBox(height: 16),
                 Text('Sign in to order', style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
                 const SizedBox(height: 8),
@@ -211,6 +212,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
                 ),
+                const SizedBox(height: 14),
+                const _Version(),
               ],
             ),
           ),
@@ -218,6 +221,17 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       ),
     );
   }
+}
+
+class _Version extends StatelessWidget {
+  const _Version();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Deepu Kitchen, version ${Config.version}',
+    textAlign: TextAlign.center,
+    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+  );
 }
 
 /// How to reach the kitchen, from the CRM's Kitchen page.

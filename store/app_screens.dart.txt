@@ -1,0 +1,80 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:orders/cart.dart';
+import 'package:orders/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'sample.dart';
+
+void main() {
+  setUpAll(() async {
+    Future<ByteData> f(String p) async => ByteData.sublistView(File(p).readAsBytesSync());
+    final a = FontLoader('Anek Latin');
+    for (final w in ['Medium', 'Bold', 'ExtraBold']) {
+      a.addFont(f('assets/fonts/AnekLatin-$w.ttf'));
+    }
+    await a.load();
+    await (FontLoader('Anek Latin Condensed')..addFont(f('assets/fonts/AnekLatinCondensed-ExtraBold.ttf'))).load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(f('/opt/fl/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
+  });
+  for (final (w, h, light) in [
+    (390.0, 844.0, false),
+    (320.0, 700.0, false),
+    (390.0, 844.0, true),
+    (820.0, 1100.0, false),
+  ]) {
+    testWidgets('shots $w $light', (t) async {
+      SharedPreferences.setMockInitialValues(light ? {'theme': 'light'} : {});
+      t.view.physicalSize = Size(w, h) * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      final c = sampleContainer(signedIn: true);
+      addTearDown(c.dispose);
+      await t.pumpWidget(UncontrolledProviderScope(container: c, child: const OrdersApp()));
+      Future<void> shot(String n) async {
+        await t.pump(const Duration(milliseconds: 500));
+        await t.runAsync(() async {
+          for (final e in find.byType(Image).evaluate()) {
+            await precacheImage((e.widget as Image).image, e);
+          }
+        });
+        await t.pump(const Duration(milliseconds: 500));
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('/tmp/shots/${w.toInt()}${light ? 'L' : ''}-$n.png'),
+        );
+      }
+
+      Future<void> tab(String n) => t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(n)));
+      await t.pump(const Duration(milliseconds: 100));
+      await shot('1menu');
+      for (final d in sampleMenu.dishes.take(3)) {
+        c.read(cartProvider.notifier).add(d);
+      }
+      await t.drag(find.byType(CustomScrollView), const Offset(0, -392));
+      await shot('2list');
+      await tab('Cart');
+      await shot('3cart');
+      await tab('Orders');
+      await shot('4orders');
+      await t.ensureVisible(find.text('See the order'));
+      await t.pump();
+      await t.tap(find.text('See the order'));
+      await shot('5detail');
+      await t.pageBack();
+      await shot('4orders');
+      await tab('Account');
+      await shot('6account');
+      await tab('Cart');
+      await t.pump();
+      await t.tap(find.text('Continue'));
+      await shot('7checkout');
+    });
+  }
+}

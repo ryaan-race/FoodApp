@@ -64,7 +64,7 @@ ProviderContainer sampleContainer({bool signedIn = true}) => ProviderContainer(
       (ref) => Stream.value(
         const KitchenState(
           Kitchen(
-            name: 'My Home Kitchen',
+            name: 'Deepu Kitchen',
             tagline: '',
             isOpen: true,
             closedMessage: '',

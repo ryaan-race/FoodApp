@@ -156,15 +156,41 @@ void main() {
     expect(find.text('Veg Thali'), findsNWidgets(2));
   });
 
-  testWidgets('the Veg toggle hides non-vegetarian dishes', (tester) async {
+  testWidgets('the menu switches between all, veg and non-veg', (tester) async {
     sizePhone(tester);
     await tester.pumpWidget(wrap([sample]));
     await tester.pumpAndSettle();
     expect(find.text('Chicken Thali'), findsOneWidget);
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Veg'));
     await tester.pumpAndSettle();
     expect(find.text('Chicken Thali'), findsNothing);
     expect(find.text('Samosa'), findsOneWidget);
+    await tester.tap(find.text('Non-veg'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chicken Thali'), findsOneWidget);
+    expect(find.text('Samosa'), findsNothing);
+    expect(find.text('Snacks'), findsNothing, reason: 'a category with nothing to show is left out');
+    await tester.tap(find.text('All').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Samosa'), findsOneWidget);
+  });
+
+  testWidgets('every dish row has the same height', (tester) async {
+    sizePhone(tester, width: 360);
+    final menu = Menu(
+      categories: [Category.fromRow(cat('c1', 'Biryani', 1))],
+      dishes: [
+        Dish.fromRow(dishRow('1', 'c1', 'Puri')),
+        Dish.fromRow(dishRow('2', 'c1', 'Raita', desc: 'Cool curd')),
+        Dish.fromRow(dishRow('3', 'c1', 'Hyderabadi Chicken Biryani Family Pack', desc: 'Rice ' * 30, veg: false)),
+        Dish.fromRow(dishRow('4', 'c1', 'Kulfi', desc: 'Milk ' * 30, soldOut: true)),
+      ],
+    );
+    await tester.pumpWidget(wrap([MenuState(menu)]));
+    await tester.pumpAndSettle();
+    final heights = {for (final e in find.byType(DishRow).evaluate()) e.size!.height.round()};
+    expect(find.byType(DishRow), findsNWidgets(4));
+    expect(heights, hasLength(1), reason: '$heights');
   });
 
   testWidgets('searching narrows to matching dishes', (tester) async {

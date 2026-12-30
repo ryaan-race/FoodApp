@@ -1,13 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useState, type FormEvent } from 'react';
 import { DishEditor } from './DishEditor';
-import { DishImage, Switch, VegMark } from './shared/ui';
+import { DishImage, FoodTypeSwitch, ofType, Switch, VegMark, type FoodType } from './shared/ui';
 import { photoUrl, rupees, type Category, type Dish, type DishInput } from './menu';
 import { useMenu, type MenuActions } from './useMenu';
 import { ErrorText } from './ui';
 
 export function MenuPage({ db }: { db: SupabaseClient }) {
   const { state, reload, actions } = useMenu(db);
+  const [type, setType] = useState<FoodType>('all');
 
   if (state.status === 'loading') return <p role="status">Loading the menu…</p>;
   if (state.status === 'error') {
@@ -22,9 +23,12 @@ export function MenuPage({ db }: { db: SupabaseClient }) {
   const { categories, dishes } = state.menu;
   return (
     <div className="menu">
-      <p className="menu-lead">
-        <b>What can you cook right now?</b> <span className="muted">Switch a dish off when it runs out.</span>
-      </p>
+      <div className="menu-top">
+        <p className="menu-lead">
+          <b>What can you cook right now?</b> <span className="muted">Switch a dish off when it runs out.</span>
+        </p>
+        <FoodTypeSwitch value={type} onChange={setType} />
+      </div>
       {categories.length === 0 && <p className="muted">Add a category, such as Thali or Snacks, to begin.</p>}
       {categories.map((category) => (
         <CategoryBlock
@@ -33,6 +37,7 @@ export function MenuPage({ db }: { db: SupabaseClient }) {
           category={category}
           categories={categories}
           dishes={dishes.filter((d) => d.category_id === category.id)}
+          type={type}
           actions={actions}
         />
       ))}
@@ -66,12 +71,14 @@ function CategoryBlock({
   category,
   categories,
   dishes,
+  type,
   actions,
 }: {
   db: SupabaseClient;
   category: Category;
   categories: Category[];
   dishes: Dish[];
+  type: FoodType;
   actions: MenuActions;
 }) {
   const [editing, setEditing] = useState<Dish | 'new' | null>(null);
@@ -135,13 +142,13 @@ function CategoryBlock({
       </header>
 
       <div className="tiles">
-      {dishes.map((dish, index) => (
+      {dishes.map((dish, index) => ofType(type, dish.is_veg) && (
         <DishRow
           key={dish.id}
           db={db}
           dish={dish}
-          first={index === 0}
-          last={index === dishes.length - 1}
+          first={index === 0 || type !== 'all'}
+          last={index === dishes.length - 1 || type !== 'all'}
           actions={actions}
           siblings={dishes}
           onEdit={() => setEditing(dish)}
@@ -191,7 +198,7 @@ function DishRow({
       <div className="tile-text">
         <h3>
           <VegMark veg={dish.is_veg} />
-          {dish.name}
+          <span>{dish.name}</span>
         </h3>
         <p>
           <b>₹{rupees(dish.price_paise)}</b>

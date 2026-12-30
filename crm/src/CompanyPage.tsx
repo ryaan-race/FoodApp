@@ -272,7 +272,7 @@ function PaymentsCard({ initial, save }: { initial: Settings; save: Save }) {
         <p className="muted">Customers always pay cash on delivery or pickup. Add a UPI ID to also accept UPI.</p>
         <label>
           UPI ID
-          <input placeholder="e.g. myhomekitchen@upi" pattern="[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z]{2,64}" title="Like name@bank" value={upi} onChange={(e) => setUpi(e.target.value)} />
+          <input placeholder="e.g. deepukitchen@upi" pattern="[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z]{2,64}" title="Like name@bank" value={upi} onChange={(e) => setUpi(e.target.value)} />
         </label>
         <button disabled={state === 'saving'}>{state === 'saving' ? 'Saving…' : 'Save payments'}</button>
         <Saver state={state} />

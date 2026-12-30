@@ -3,7 +3,7 @@
     <!-- Backups are off so sign-in tokens never leave the phone. -->
     <application
         android:allowBackup="false"
-        android:label="Home Kitchen"
+        android:label="Deepu Kitchen"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

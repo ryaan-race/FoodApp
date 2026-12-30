@@ -67,6 +67,8 @@ class Dish {
   }
 }
 
+enum FoodType { all, veg, nonVeg }
+
 @immutable
 class Menu {
   const Menu({required this.categories, required this.dishes});
@@ -75,6 +77,14 @@ class Menu {
   final List<Dish> dishes;
 
   List<Dish> dishesIn(String categoryId) => dishes.where((d) => d.categoryId == categoryId).toList();
+
+  /// Only the veg or non-veg dishes, and the categories that have any.
+  Menu ofType(FoodType type) {
+    if (type == FoodType.all) return this;
+    final kept = dishes.where((d) => d.isVeg == (type == FoodType.veg)).toList();
+    final used = {for (final d in kept) d.categoryId};
+    return Menu(categories: categories.where((c) => used.contains(c.id)).toList(), dishes: kept);
+  }
 
   /// Dishes whose name or description contains [query], case-insensitively.
   List<Dish> search(String query) {

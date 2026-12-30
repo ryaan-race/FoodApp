@@ -42,6 +42,26 @@ export function VegMark({ veg }: { veg: boolean }) {
   return <span className={`veg-mark ${veg ? '' : 'non'}`} role="img" aria-label={veg ? 'Veg' : 'Non-veg'} />;
 }
 
+export type FoodType = 'all' | 'veg' | 'non';
+export const ofType = (type: FoodType, isVeg: boolean) => type === 'all' || (type === 'veg') === isVeg;
+
+/** Chooses which part of the menu to show. */
+export function FoodTypeSwitch({ value, onChange }: { value: FoodType; onChange: (next: FoodType) => void }) {
+  const option = (type: FoodType, label: string) => (
+    <button type="button" className={value === type ? 'on' : ''} aria-pressed={value === type} onClick={() => onChange(type)}>
+      {type !== 'all' && <span className={`veg-mark ${type === 'veg' ? '' : 'non'}`} aria-hidden="true" />}
+      {label}
+    </button>
+  );
+  return (
+    <div className="segment food-type" role="group" aria-label="Menu type">
+      {option('all', 'All')}
+      {option('veg', 'Veg')}
+      {option('non', 'Non-veg')}
+    </div>
+  );
+}
+
 export function Switch({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (next: boolean) => void }) {
   return <button type="button" role="switch" className="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }

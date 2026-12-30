@@ -30,7 +30,7 @@ class OrdersApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-    title: 'Home Kitchen',
+    title: 'Deepu Kitchen',
     debugShowCheckedModeBanner: false,
     theme: appTheme(Brightness.light),
     darkTheme: appTheme(Brightness.dark),

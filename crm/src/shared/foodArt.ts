@@ -124,7 +124,10 @@ function pieces(n: number, c: string, hi: string, r: Rnd, shape?: 'roll'): strin
   }
   return s;
 }
-function bread(n: boolean, r: Rnd): string {
+type Filling = { c: string; n?: number };
+const STUFFED: Record<'veg' | 'meat', Filling> = { veg: { c: '#e8b03a' }, meat: { c: '#8a3416' } };
+
+function bread(n: boolean, r: Rnd, filling?: Filling): string {
   let s = '';
   for (let k = 0; k < 3; k++) {
     const x = 78 + k * 22,
@@ -141,16 +144,51 @@ function bread(n: boolean, r: Rnd): string {
         const [a, b] = inCircle(r, 26);
         s += leaf(a, b * 0.6, 0.75, r() * 360);
       }
+    if (filling)
+      for (let j = 0; j < 13; j++) {
+        const [a, b] = inCircle(r, 33);
+        s += `<ellipse cx="${a}" cy="${b * 0.7}" rx="${3 + r() * 4}" ry="${2.5 + r() * 2}" fill="${filling.c}"/>` + (j % 3 ? '' : leaf(a + 6, b * 0.7, 0.7, r() * 360));
+      }
     s += '</g>';
   }
   return s;
 }
-function thali(r: Rnd, big: boolean): string {
+/** Puffed, golden and small, five to a plate. */
+function puri(r: Rnd): string {
+  const i = 'u' + ++uid;
+  let s = `<defs>${steel(i)}<radialGradient id="g${i}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".6" stop-color="#eaa53c"/><stop offset="1" stop-color="#b8701c"/></radialGradient></defs><ellipse cx="103" cy="110" rx="84" ry="80" opacity=".28"/><circle cx="100" cy="100" r="82" fill="url(#${i})"/><circle cx="100" cy="100" r="72" fill="#c3cccf"/>`;
+  for (const [x, y] of [[74, 74], [128, 78], [68, 126], [126, 130], [99, 101]] as const) {
+    s += `<circle cx="${x + 2}" cy="${y + 5}" r="31" opacity=".22"/><circle cx="${x}" cy="${y}" r="31" fill="url(#g${i})"/><path d="M${x - 18} ${y - 9}A21 21 0 0 1 ${x + 2} ${y - 21}" stroke="#fff4d0" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"/><ellipse cx="${x + r() * 14 - 4}" cy="${y + r() * 12}" rx="6" ry="4" fill="#a8621a" opacity=".45"/>`;
+  }
+  return s;
+}
+/** A cold drink in a glass, from above, with its straw. */
+function drink(c: string, hi: string, top: string): string {
+  const i = 'd' + ++uid;
+  return `<defs><radialGradient id="${i}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${c}"/></radialGradient>${steel('p' + i)}</defs><ellipse cx="103" cy="110" rx="80" ry="77" opacity=".28"/><circle cx="100" cy="100" r="78" fill="url(#p${i})"/><circle cx="100" cy="100" r="66" fill="#b3bec2"/><circle cx="100" cy="100" r="58" fill="#eef6f7"/><circle cx="100" cy="100" r="50" fill="url(#${i})"/><g fill="#fff" opacity=".5"><rect x="72" y="104" width="22" height="22" rx="5" transform="rotate(-14 83 115)"/><rect x="100" y="112" width="19" height="19" rx="5" transform="rotate(20 110 121)"/></g>${top}<path d="M104 92 152 34" stroke="#0004" stroke-width="10" stroke-linecap="round"/><path d="M102 90 150 32" stroke="#ef5a2a" stroke-width="9" stroke-linecap="round"/><path d="M108 82l7 6M120 68l7 6M132 53l7 6" stroke="#fff" stroke-width="4"/><path d="M58 88a44 44 0 0 1 24-28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`;
+}
+const LIME = `<circle cx="80" cy="82" r="17" fill="#7fb52f"/><circle cx="80" cy="82" r="14" fill="#f2f7c4"/><path d="M80 69V95M67 82H93M71 73 89 91M89 73 71 91" stroke="#a9cf55" stroke-width="2.4"/>`;
+const MINT = leaf(78, 84, 2, -40) + leaf(90, 78, 1.8, 40, '#58a84a');
+/** Baked sweets: a custard turned out on a plate, or slices of cake. */
+function baked(kind: 'custard' | 'cake' | 'brownie', r: Rnd): string {
+  const i = 'k' + ++uid;
+  let s = `<defs>${steel(i)}<radialGradient id="g${i}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#e08a2a"/><stop offset="1" stop-color="#8a3f0c"/></radialGradient></defs><ellipse cx="103" cy="110" rx="84" ry="80" opacity=".28"/><circle cx="100" cy="100" r="82" fill="url(#${i})"/><circle cx="100" cy="100" r="72" fill="#f7f4ea"/>`;
+  if (kind === 'custard')
+    return s + `<ellipse cx="101" cy="108" rx="60" ry="54" fill="#a9540f"/><circle cx="100" cy="102" r="50" fill="#f3cf76"/><circle cx="100" cy="95" r="44" fill="url(#g${i})"/><path d="M70 84a34 34 0 0 1 26-20" stroke="#ffd79a" stroke-width="6" fill="none" stroke-linecap="round"/>` + leaf(108, 92, 1.7, 40) + leaf(118, 88, 1.5, 85);
+  const [side, top, dot] = kind === 'cake' ? ['#a8662a', '#e6b566', '#a3262a'] : ['#2f150b', '#5a2c18', '#c98d5a'];
+  for (const [x, y, t] of [[78, 92, -16], [122, 112, 12]] as const) {
+    s += `<g transform="translate(${x} ${y}) rotate(${t})"><rect x="-29" y="-25" width="60" height="62" rx="7" fill="${side}"/><rect x="-29" y="-31" width="60" height="57" rx="7" fill="${top}"/>`;
+    for (let k = 0; k < 9; k++) s += `<circle cx="${r() * 46 - 22}" cy="${r() * 44 - 25}" r="${2 + r() * 2.6}" fill="${k % 3 ? dot : '#f7dc97'}"/>`;
+    s += '</g>';
+  }
+  return s;
+}
+function thali(r: Rnd, big: boolean, isVeg = true): string {
   const i = 't' + ++uid;
   let s = `<defs>${steel(i)}</defs><ellipse cx="102" cy="108" rx="93" ry="91" opacity=".3"/><circle cx="100" cy="100" r="92" fill="url(#${i})"/><circle cx="100" cy="100" r="83" fill="#b4bfc3"/><circle cx="100" cy="100" r="80" fill="#d5dcde"/>`;
   const B: Sauce[] = [
     { c: '#8f4a1c', hi: '#c1702d', cream: true },
-    { c: '#c9410f', hi: '#f07b2b', t: 'cube', n: 5 },
+    isVeg ? { c: '#c9410f', hi: '#f07b2b', t: 'cube', n: 5 } : { c: '#8f1f0c', hi: '#cc4a1e', t: 'meat', n: 4, m: '#5a1a0a', oil: '#ff6a3a' },
     { c: '#dba21d', hi: '#ffd354' },
     { c: '#efe9da', hi: '#fffdf5', oil: '#d8e6c4' },
   ];
@@ -194,21 +232,28 @@ function draw(name: string, isVeg: boolean): string {
   const riceBowl = (cols?: string[]) =>
     bowl({ c: '#e4dcc2', hi: '#fff9ea', noleaf: true }) + rice(100, 100, 62, r, cols) + leaf(92, 90, 1.8, 30) + leaf(112, 104, 1.5, 120);
   const has = (words: RegExp) => words.test(n);
-  if (has(/thali|combo|platter|\bmeals?\b|tiffin/)) return thali(r, has(/deluxe|special|maha|royal|non/));
+  if (has(/thali|combo|platter|\bmeals?\b|tiffin/)) return thali(r, has(/deluxe|special|maha|royal|non/), isVeg);
   if (has(/biry|pulao|pilaf/)) {
     if (has(/egg/)) return biryani({ t: 'egg', m: '' }, r);
     return biryani({ t: isVeg ? 'veg' : 'meat', m: has(/mutton|lamb|goat|keema/) ? '#6b2b14' : '#b4551d' }, r);
   }
-  if (has(/naan|kulcha/)) return bread(true, r);
-  if (has(/roti|paratha|chapati|phulka|puri|poori|bread|thepla|bhatura/)) return bread(false, r);
+  if (has(/custard|pudding|caramel/)) return baked('custard', r);
+  if (has(/brownie|chocolate/)) return baked('brownie', r);
+  if (has(/cake|pastry/)) return baked('cake', r);
+  if (has(/soup|shorba/)) return isVeg ? bowl({ c: '#d3961a', hi: '#ffd354' }) : bowl({ c: '#b8782a', hi: '#efc078', t: 'meat', n: 4, m: '#9a5a2c' });
+  const filled = has(/aloo|gobi|paneer|onion|pyaz|egg|keema|chicken|mutton|stuffed/) ? STUFFED[isVeg ? 'veg' : 'meat'] : undefined;
+  if (has(/naan|kulcha/)) return bread(true, r, filled);
+  if (has(/\b(puri|poori|bhatura)\b/)) return puri(r);
+  if (has(/roti|paratha|chapati|phulka|bread|thepla/)) return bread(false, r, filled);
+  if (has(/cold coffee|iced coffee|frappe/)) return drink('#8a5a32', '#d9ab7c', '');
   if (has(/\b(chai|tea|coffee)\b/)) return chai();
   if (has(/gulab|jamun/)) return bowl({ c: '#a8570f', hi: '#e0a040', t: 'ball', n: 6, m: '#6a2c0e', noleaf: true });
   if (has(/rasgulla|rasmalai/)) return bowl({ c: '#f1dfae', hi: '#fff6dc', t: 'ball', n: 6, m: '#fffaf0', noleaf: true });
-  if (has(/kheer|raita|curd|dahi|lassi|chaas|buttermilk|milk|shake|ice ?cream|kulfi/))
-    return bowl({ c: '#efe6d2', hi: '#fffdf6', oil: '#dfc79a', noleaf: has(/shake|lassi|ice|kulfi|kheer/) });
+  if (has(/lassi|chaas|buttermilk|shake/)) return has(/mango/) ? drink('#f09a1a', '#ffd25e', MINT) : drink('#e6dcc4', '#fffdf6', MINT);
+  if (has(/kheer|raita|curd|dahi|milk|ice ?cream|kulfi/)) return bowl({ c: '#efe6d2', hi: '#fffdf6', oil: '#dfc79a', noleaf: has(/ice|kulfi|kheer/) });
   if (has(/halwa|laddu|ladoo|barfi|burfi|jalebi|mithai|sweet/))
     return bowl({ c: '#d9791a', hi: '#ffb65a', t: 'ball', n: 6, m: '#e9962e', noleaf: true });
-  if (has(/juice|soda|mojito|cooler|sharbat|drink|water/)) return bowl({ c: '#e08a1c', hi: '#ffd066', oil: '#fff3c9' });
+  if (has(/juice|soda|mojito|cooler|sharbat|drink|water/)) return has(/lime|lemon|nimbu|mojito|soda/) ? drink('#c4dc7a', '#f6fbd8', LIME) : drink('#e0761c', '#ffc04e', MINT);
   if (has(/salad|sprout/)) return bowl({ c: '#7fae3f', hi: '#cde58c', t: 'cube', n: 5, oil: '#e2452d' });
   if (has(/idli/))
     return onLeaf(
@@ -225,11 +270,12 @@ function draw(name: string, isVeg: boolean): string {
     return onLeaf(isVeg ? pieces(8, '#f0a63a', '#fff0c9', r) : pieces(8, '#d2571c', '#ffa55a', r));
   }
   if (has(/samosa|pakora|pakoda|vada|bhaji|cutlet|momo|fritter|kachori|tikki|puff/)) return onLeaf(pieces(8, '#d08a2c', '#ffd284', r));
+  if (has(/\bcorn\b/)) return bowl({ c: '#d98a1a', hi: '#ffd566', t: 'ball', n: 9, m: '#ffd23f', oil: '#e2452d' });
   if (has(/noodle|chow|hakka|pasta|maggi|poha|upma/)) return riceBowl(['#f0c86a', '#e0a63c', '#f7dc97', '#d2542a']);
   if (has(/fried rice|jeera|khichdi/)) return riceBowl(['#fff3cf', '#f0cf76', '#fffdf5', '#6b9f3c']);
   if (has(/rice/)) return riceBowl(['#fffdf6', '#fffdf6', '#efe7d0']);
   if (has(/makhani|rajma|kala/)) return bowl({ c: '#4e2413', hi: '#8b4a26', cream: true, oil: '#d98b45' });
-  if (has(/dal|daal|sambar|rasam|kadhi|soup|shorba/)) return bowl({ c: '#d3961a', hi: '#ffd354' });
+  if (has(/dal|daal|sambar|rasam|kadhi/)) return bowl({ c: '#d3961a', hi: '#ffd354' });
   if (has(/palak|saag|sarson|hariyali/)) return bowl({ c: '#2f5d25', hi: '#5f9440', t: isVeg ? 'cube' : 'meat', n: 6, m: '#8a3a10', cream: true });
   if (has(/paneer/)) return bowl({ c: '#e08a2a', hi: '#ffc873', t: 'cube', n: 7, cream: has(/shahi|butter|malai/) });
   if (has(/egg/)) return bowl({ c: '#a93a12', hi: '#e0722b', t: 'egg', n: 3 });

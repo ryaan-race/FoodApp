@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orders/cart.dart';
+import 'package:orders/config.dart';
 import 'package:orders/food_art.dart';
 import 'package:orders/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +16,11 @@ void main() {
 
   test('every drawing is bundled', () {
     final keys = {
-      for (final name in [...sampleNames, 'Raita', 'Kheer', 'Idli', 'Fried Rice', 'Kadai Paneer', 'Chilli Special'])
+      for (final name in [
+        ...sampleNames, 'Raita', 'Kheer', 'Idli', 'Fried Rice', 'Kadai Paneer', 'Chilli Special', 'Special Thali', //
+        'Caramel Custard', 'Chocolate Brownie', 'Fruit Cake', 'Mutton Shorba', 'Keema Naan', 'Aloo Paratha', 'Puri', //
+        'Cold Coffee', 'Sweet Lassi', 'Mango Lassi', 'Fresh Lime Soda', 'Orange Juice', 'Crispy Corn',
+      ])
         for (final veg in [true, false]) foodArt(name, isVeg: veg),
     };
     for (final path in keys) {
@@ -23,6 +28,10 @@ void main() {
     }
     expect(foodArtKey('Chicken 65', isVeg: false), 'chicken_65');
     expect(foodArtKey('Paneer Tikka Masala', isVeg: true), 'paneer');
+  });
+
+  test('the version shown in the app is the version that is built', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: ${Config.version}+'));
   });
 
   for (final (width, scale) in [(320.0, 1.0), (320.0, 1.3), (390.0, 1.0), (820.0, 1.0)]) {

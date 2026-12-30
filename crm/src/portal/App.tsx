@@ -1,7 +1,7 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { foodArt } from '../shared/foodArt';
-import { DishImage, Icon, VegMark } from '../shared/ui';
+import { DishImage, Icon, VegMark, FoodTypeSwitch, ofType, type FoodType } from '../shared/ui';
 import { Auth } from './Auth';
 import { CartProvider, reconcile, useCart } from './cart';
 import {
@@ -57,7 +57,7 @@ function Shell({ db }: { db: SupabaseClient }) {
     if (Object.keys(next).length !== Object.keys(cart.lines).length) cart.replace(next);
   }, [menu]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const logoUrl = kitchen ? photoUrl(db, kitchen.logo_path) : null;
+  const logoUrl = (kitchen && photoUrl(db, kitchen.logo_path)) || '/icon.svg';
 
   return (
     <div className="app">
@@ -86,7 +86,7 @@ function Shell({ db }: { db: SupabaseClient }) {
 }
 
 // ---------- Header ----------
-function Header(props: { kitchen: Kitchen | null; logoUrl: string | null; view: View; setView: (v: View) => void; cartCount: number }) {
+function Header(props: { kitchen: Kitchen | null; logoUrl: string; view: View; setView: (v: View) => void; cartCount: number }) {
   const { kitchen, logoUrl, view, setView, cartCount } = props;
   const link = (v: View, label: string) => (
     <button className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>
@@ -96,8 +96,8 @@ function Header(props: { kitchen: Kitchen | null; logoUrl: string | null; view: 
   return (
     <header className="appbar">
       <button className="brand" onClick={() => setView('menu')}>
-        {logoUrl && <img src={logoUrl} alt="" />}
-        <b>{kitchen?.name ?? 'My Home Kitchen'}</b>
+        <img src={logoUrl} alt="" />
+        <b>{kitchen?.name ?? 'Deepu Kitchen'}</b>
       </button>
       <nav className="top-nav" aria-label="Main">
         {link('menu', 'Menu')}
@@ -193,7 +193,7 @@ function DishCard({ db, dish }: { db: SupabaseClient; dish: Dish }) {
       <div className="dish-info">
         <h3>
           <VegMark veg={dish.is_veg} />
-          {dish.name}
+          <span>{dish.name}</span>
         </h3>
         {dish.description && <p className="muted">{dish.description}</p>}
         <div className="dish-foot">
@@ -247,16 +247,16 @@ function CategoryNav({ sections, active }: { sections: Section[]; active: string
   );
 }
 
-function MenuView(props: { db: SupabaseClient; kitchen: Kitchen | null; logoUrl: string | null; menu: Menu | null; onGoCart: () => void }) {
+function MenuView(props: { db: SupabaseClient; kitchen: Kitchen | null; logoUrl: string; menu: Menu | null; onGoCart: () => void }) {
   const { db, kitchen, logoUrl, menu } = props;
   const cart = useCart();
   const [query, setQuery] = useState('');
-  const [vegOnly, setVegOnly] = useState(false);
+  const [type, setType] = useState<FoodType>('all');
 
   const words = query.trim().toLowerCase();
   const sections = useMemo<Section[]>(() => {
     if (!menu) return [];
-    const shown = menu.dishes.filter((d) => !d.is_hidden && (!vegOnly || d.is_veg) && d.name.toLowerCase().includes(words));
+    const shown = menu.dishes.filter((d) => !d.is_hidden && ofType(type, d.is_veg) && d.name.toLowerCase().includes(words));
     const make = (id: string, label: string, dishes: Dish[]): Section[] => (dishes[0] ? [{ id, label, dishes, cover: dishes[0] }] : []);
     return [
       ...(words ? [] : make('sec-specials', "Today's specials", shown.filter((d) => d.is_special))),
@@ -264,7 +264,7 @@ function MenuView(props: { db: SupabaseClient; kitchen: Kitchen | null; logoUrl:
         .filter((c) => !c.is_hidden)
         .flatMap((c) => make(`sec-${c.id}`, c.name, shown.filter((d) => d.category_id === c.id))),
     ];
-  }, [menu, vegOnly, words]);
+  }, [menu, type, words]);
   const active = useActiveSection(sections.map((s) => s.id).join(' '));
 
   if (!menu) return <Loading />;
@@ -280,9 +280,7 @@ function MenuView(props: { db: SupabaseClient; kitchen: Kitchen | null; logoUrl:
           <CategoryNav sections={sections} active={active} />
           <div className="menu-tools">
             <input className="search" type="search" aria-label="Search for a dish" placeholder="Search for a dish" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <button type="button" className="veg-toggle" aria-pressed={vegOnly} onClick={() => setVegOnly((v) => !v)}>
-              <VegMark veg /> Veg only
-            </button>
+            <FoodTypeSwitch value={type} onChange={setType} />
           </div>
           {sections.map((s) => (
             <section key={s.id} id={s.id}>
@@ -294,7 +292,7 @@ function MenuView(props: { db: SupabaseClient; kitchen: Kitchen | null; logoUrl:
               </div>
             </section>
           ))}
-          {sections.length === 0 && <Empty text={words || vegOnly ? 'No dishes match. Try another word.' : 'The menu is being prepared. Please look again soon.'} />}
+          {sections.length === 0 && <Empty text={words || type !== 'all' ? 'No dishes match. Try another word, or show all.' : 'The menu is being prepared. Please look again soon.'} />}
         </div>
         <aside className="side-slip">
           {kitchen && lines.length > 0 ? (
@@ -391,12 +389,12 @@ function Slip({ kitchen, lines, delivery, edit, children }: { kitchen: Kitchen; 
   );
 }
 
-function Footer({ kitchen, logoUrl }: { kitchen: Kitchen; logoUrl: string | null }) {
+function Footer({ kitchen, logoUrl }: { kitchen: Kitchen; logoUrl: string }) {
   const hasContact = kitchen.address || kitchen.phone || kitchen.hours_text;
   return (
     <footer className="shop-footer">
       <div className="foot-brand">
-        {logoUrl && <img src={logoUrl} alt="" />}
+        <img src={logoUrl} alt="" />
         <b>{kitchen.name}</b>
       </div>
       {hasContact && (
